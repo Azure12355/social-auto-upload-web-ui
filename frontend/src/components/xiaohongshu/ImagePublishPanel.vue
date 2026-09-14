@@ -65,7 +65,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import { WarningFilled } from '@element-plus/icons-vue'
+import { WarningFilled } from '@/icons'
 import { useAccountStore } from '@/stores/account'
 import { imagePublishApi } from '@/api/imagePublish'
 import { PLATFORMS } from '@/config/platforms'
@@ -217,7 +217,7 @@ defineExpose(publicApi)
 .setting-label {
   font-size: 13px;
   font-weight: 600;
-  color: #8b5cf6;
+  color: #2563eb;
   margin-bottom: 8px;
 }
 

@@ -71,7 +71,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { ArrowRight, StarFilled, Close } from '@element-plus/icons-vue'
+import { ArrowRight, StarFilled, Close } from '@/icons'
 import { useAppStore } from '@/stores/app'
 import { getDefaultAvatar, proxyAvatar } from '@/utils/avatar'
 
@@ -128,7 +128,7 @@ function onSlideLeave(el) {
 .account-sidebar {
   width: 232px;
   flex-shrink: 0;
-  background: linear-gradient(180deg, $bg-elevated 0%, $bg-base 100%);
+  background: #f7f9fc;
   border-right: 1px solid rgba($overlay-rgb, 0.06);
   display: flex;
   flex-direction: column;
@@ -307,7 +307,7 @@ function onSlideLeave(el) {
       // 选中态:加深紫色背景 + 紫色边框 + 左侧 3px 紫色色条,多重视觉锚点更醒目
       background: rgba($brand-start, 0.22);
       border-color: rgba($brand-start, 0.45);
-      box-shadow: inset 3px 0 0 0 $brand-start, 0 1px 4px rgba($brand-start, 0.15);
+      box-shadow: none;
 
       // 文字加深+加粗, 亮色模式从 text-secondary(#64748b) 提到 brand-start
       // 在浅紫底上对比度足够, 不会再"发白"; 暗色模式仍清晰
@@ -355,7 +355,7 @@ function onSlideLeave(el) {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
-      font-weight: 500;
+      font-weight: 600;
     }
 
     .dot {

@@ -15,7 +15,7 @@
 </template>
 
 <script setup>
-import { Check } from '@element-plus/icons-vue'
+import { Check } from '@/icons'
 
 defineProps({
   item: { type: Object, required: true },

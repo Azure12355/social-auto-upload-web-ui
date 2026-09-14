@@ -111,32 +111,11 @@ export const useAppStore = defineStore('app', () => {
   // 判断某平台 key 是否被拉黑
   const isPlatformDisabled = (key) => disabledPlatforms.value.includes(key)
 
-  // ========== 主题（dark / light） ==========
-  // 默认 dark（保持改造前视觉）。切换时同步 <html> 的 class，并持久化。
-  const theme = ref('dark')
-
-  const applyTheme = (value) => {
-    const el = document.documentElement
-    el.classList.remove('dark', 'light')
-    el.classList.add(value)
-  }
-
-  const setTheme = (value) => {
-    theme.value = value
-    applyTheme(value)
-    const settings = JSON.parse(localStorage.getItem('app_settings') || '{}')
-    settings.theme = value
-    localStorage.setItem('app_settings', JSON.stringify(settings))
-  }
-
-  const toggleTheme = () => {
-    setTheme(theme.value === 'dark' ? 'light' : 'dark')
-  }
-
+  // 固定使用浅色创作后台，忽略旧版持久化的深色偏好。
+  const theme = ref('light')
   const loadTheme = () => {
-    const settings = JSON.parse(localStorage.getItem('app_settings') || '{}')
-    theme.value = settings.theme === 'light' ? 'light' : 'dark'
-    applyTheme(theme.value)
+    document.documentElement.classList.remove('dark')
+    document.documentElement.classList.add('light')
   }
 
   // 批量添加(单次 PUT)
@@ -196,8 +175,6 @@ export const useAppStore = defineStore('app', () => {
     setAccountCheckMode,
     loadAccountCheckMode,
     theme,
-    setTheme,
-    toggleTheme,
     loadTheme
   }
 })

@@ -59,7 +59,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { Search, Loading, Picture } from '@element-plus/icons-vue'
+import { Search, Loading, Picture } from '@/icons'
 import { alipayApi } from '@/api/alipay'
 import { toutiaoApi } from '@/api/toutiao'
 

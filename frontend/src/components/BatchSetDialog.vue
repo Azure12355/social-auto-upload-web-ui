@@ -230,7 +230,7 @@ function handleApply(mode = 'full', scope = 'current') {
   &.is-checked {
     border-color: $brand-start;
     background: rgba($brand-start, 0.1);
-    box-shadow: 0 0 0 1px $brand-start inset;
+    box-shadow: none;
   }
 
   &.is-disabled {
@@ -259,7 +259,7 @@ function handleApply(mode = 'full', scope = 'current') {
   .channel-name {
     flex: 1;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
     color: $text-primary;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -277,7 +277,7 @@ function handleApply(mode = 'full', scope = 'current') {
     background: $bg-surface;
     color: $text-muted;
     font-size: 11px;
-    font-weight: 500;
+    font-weight: 600;
   }
 }
 

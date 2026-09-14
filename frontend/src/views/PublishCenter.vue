@@ -920,7 +920,7 @@
 
 <script setup>
 import { ref, reactive, computed, nextTick, watch, onMounted, onBeforeUnmount } from 'vue'
-import { Upload, Picture, VideoCameraFilled, Delete, Document, WarningFilled, MagicStick, Setting, Promotion, UserFilled, Close, Plus } from '@element-plus/icons-vue'
+import { Upload, Picture, VideoCameraFilled, Delete, Document, WarningFilled, MagicStick, Setting, Promotion, UserFilled, Close, Plus } from '@/icons'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAccountStore } from '@/stores/account'
 import { useAppStore } from '@/stores/app'
@@ -3430,7 +3430,7 @@ function formatSize(bytes) {
 
     .platform-tag {
       font-size: 12px;
-      font-weight: 500;
+      font-weight: 600;
       padding: 4px 12px;
       border-radius: 20px;
     }
@@ -3454,15 +3454,15 @@ function formatSize(bytes) {
 
     .header-btn--primary {
       // 一键发布: 保留项目渐变 + 阴影
-      background: linear-gradient(135deg, #8b5cf6, #6366f1) !important;
+      background: #2563eb !important;
       border: none !important;
-      box-shadow: 0 4px 20px rgba($brand-start, 0.35) !important;
+      box-shadow: none;
       font-weight: 700;
       letter-spacing: 0.04em;
       padding: 10px 24px !important;
 
       &:hover {
-        box-shadow: 0 6px 28px rgba($brand-start, 0.5) !important;
+        box-shadow: none;
         transform: translateY(-1px);
         opacity: 1 !important;
       }
@@ -3622,10 +3622,10 @@ function formatSize(bytes) {
   background: transparent;
   color: $text-muted;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: $transition-fast;
-  font-family: inherit;
+  font-family: var(--font-family);
   outline: none;
 
   &:hover:not(.active) {
@@ -3800,7 +3800,7 @@ function formatSize(bytes) {
   cursor: pointer;
   transition: $transition-base;
   outline: none;
-  font-family: inherit;
+  font-family: var(--font-family);
   line-height: 1;
 
   .el-icon {
@@ -3811,7 +3811,7 @@ function formatSize(bytes) {
 
   &:hover {
     border-color: rgba($brand-start, 0.35);
-    background: linear-gradient(135deg, rgba($brand-start, 0.08), rgba($brand-end, 0.06));
+    background: #f7f9fc;
     color: $text-primary;
 
     .el-icon {
@@ -3825,7 +3825,7 @@ function formatSize(bytes) {
 
   &.primary {
     border-color: rgba($brand-start, 0.25);
-    background: linear-gradient(135deg, rgba($brand-start, 0.1), rgba($brand-end, 0.08));
+    background: #f7f9fc;
     color: $text-primary;
 
     .el-icon {
@@ -3834,7 +3834,7 @@ function formatSize(bytes) {
 
     &:hover {
       border-color: rgba($brand-start, 0.45);
-      background: linear-gradient(135deg, rgba($brand-start, 0.18), rgba($brand-end, 0.14));
+      background: #f7f9fc;
     }
   }
 
@@ -3861,7 +3861,7 @@ function formatSize(bytes) {
     justify-content: space-between;
     margin-bottom: 8px;
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 600;
     color: $text-secondary;
 
     .field-counter {
@@ -3923,7 +3923,7 @@ function formatSize(bytes) {
     padding: 10px 16px;
     cursor: pointer;
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
     color: $text-secondary;
     transition: $transition-base;
 
@@ -4035,7 +4035,7 @@ function formatSize(bytes) {
 
       &.on {
         font-weight: 600;
-        box-shadow: 0 0 0 1px rgba($brand-start, 0.3);
+        box-shadow: none;
       }
     }
 
@@ -4112,7 +4112,7 @@ function formatSize(bytes) {
           .material-name {
             font-size: 14px;
             color: $text-primary;
-            font-weight: 500;
+            font-weight: 600;
           }
 
           .material-details {

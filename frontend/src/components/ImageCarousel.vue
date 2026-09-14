@@ -75,7 +75,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { ArrowLeft, ArrowRight, Picture } from '@element-plus/icons-vue'
+import { ArrowLeft, ArrowRight, Picture } from '@/icons'
 
 const props = defineProps({
   images: { type: Array, default: () => [] },
@@ -279,8 +279,8 @@ defineExpose({
   &.active {
     width: 18px;
     border-radius: 4px;
-    background: linear-gradient(90deg, $brand-start, $brand-end);
-    box-shadow: 0 0 8px rgba($brand-start, 0.3);
+    background: #2563eb;
+    box-shadow: none;
   }
 }
 

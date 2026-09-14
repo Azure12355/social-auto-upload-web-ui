@@ -130,7 +130,7 @@
 <script setup>
 import { ref, watch, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Search, Check, Goods } from '@element-plus/icons-vue'
+import { Search, Check, Goods } from '@/icons'
 import { guangheApi } from '@/api/taobaoGuanghe'
 
 const props = defineProps({

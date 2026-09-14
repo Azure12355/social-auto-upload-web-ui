@@ -91,7 +91,7 @@
 <script setup>
 import { ref, reactive, computed, nextTick } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Upload, Picture, PictureFilled, Check } from '@element-plus/icons-vue'
+import { Upload, Picture, PictureFilled, Check } from '@/icons'
 import { materialsApi } from '@/api/materials'
 import { getFileUrl } from '@/utils/storage'
 import { frameApi } from '@/api/frame'
@@ -497,7 +497,7 @@ defineExpose({ open })
     overflow: hidden;
   }
   .el-dialog__header {
-    background: linear-gradient(180deg, rgba($overlay-rgb, 0.04), transparent);
+    background: #f7f9fc;
     border-bottom: 1px solid $border;
     padding: 18px 24px;
     margin-right: 0;
@@ -570,7 +570,7 @@ defineExpose({ open })
 }
 .sidebar-hint {
   font-size: 11px;
-  font-weight: 400;
+  font-weight: 600;
   color: $text-muted;
 }
 
@@ -592,14 +592,14 @@ defineExpose({ open })
   color: $text-muted;
   font-size: 13px;
   font-weight: 600;
-  font-family: monospace;
+  font-family: var(--font-family);
   cursor: pointer;
   transition: all 0.18s ease;
   &:hover { color: $text-primary; }
   &.active {
-    background: $gradient-brand;
+    background: $brand-fill;
     color: #fff;
-    box-shadow: 0 2px 8px rgba($brand-start, 0.35);
+    box-shadow: none;
   }
 }
 
@@ -660,7 +660,7 @@ defineExpose({ open })
   font-size: 10px;
   color: rgba(255, 255, 255, 0.85);
   pointer-events: none;
-  font-family: monospace;
+  font-family: var(--font-family);
 }
 
 .crop-hint {
@@ -673,7 +673,7 @@ defineExpose({ open })
   font-size: 10px;
   color: rgba(255, 255, 255, 0.7);
   pointer-events: none;
-  font-family: monospace;
+  font-family: var(--font-family);
 }
 
 .editor-actions {
@@ -693,7 +693,7 @@ defineExpose({ open })
   background: rgba($overlay-rgb, 0.04);
   color: $text-secondary;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
 
@@ -727,7 +727,7 @@ defineExpose({ open })
   gap: 10px;
 
   :deep(.el-button--primary) {
-    background: $gradient-brand;
+    background: $brand-fill;
     border: none;
     &:hover { opacity: 0.9; }
   }

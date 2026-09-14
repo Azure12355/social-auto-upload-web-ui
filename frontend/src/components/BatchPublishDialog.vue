@@ -43,7 +43,7 @@
 </template>
 
 <script setup>
-import { Check, Close, InfoFilled } from '@element-plus/icons-vue'
+import { Check, Close, InfoFilled } from '@/icons'
 
 defineProps({
   modelValue: { type: Boolean, required: true },

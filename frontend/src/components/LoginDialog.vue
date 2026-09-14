@@ -97,7 +97,7 @@
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Loading, Select, CloseBold } from '@element-plus/icons-vue'
+import { Loading, Select, CloseBold } from '@/icons'
 import { useAppStore } from '@/stores/app'
 import { platformList, getPlatformByName, getPlatformByKey } from '@/config/platforms'
 
@@ -369,7 +369,7 @@ function cancelRelogin() {
 
 .platform-name {
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   color: $text-primary;
   white-space: nowrap;
   overflow: hidden;

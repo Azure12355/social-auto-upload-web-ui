@@ -31,7 +31,7 @@
               :percentage="image.progress || 0"
               :width="48"
               :stroke-width="4"
-              color="#8b5cf6"
+              color="#2563eb"
             />
           </div>
           <!-- Hover overlay -->
@@ -92,7 +92,7 @@
 <script setup>
 import { ref, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Plus, Delete, RefreshRight, FolderOpened, Rank } from '@element-plus/icons-vue'
+import { Plus, Delete, RefreshRight, FolderOpened, Rank } from '@/icons'
 import Sortable from 'sortablejs'
 import { materialsApi } from '@/api/materials'
 import { getFileUrl } from '@/utils/storage'
@@ -345,7 +345,7 @@ defineExpose({
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: $gradient-brand;
+  background: $brand-fill;
 }
 
 .uploader-count {
@@ -549,14 +549,14 @@ defineExpose({
     border-color: $brand-start;
     color: $brand-start;
     background: rgba($brand-start, 0.04);
-    box-shadow: 0 0 20px rgba($brand-start, 0.08);
+    box-shadow: none;
   }
 
   &.drag-over {
     border-color: $brand-start;
     background: rgba($brand-start, 0.08);
     border-style: solid;
-    box-shadow: 0 0 24px rgba($brand-start, 0.15);
+    box-shadow: none;
 
     .el-icon {
       color: $brand-start;
@@ -591,7 +591,7 @@ defineExpose({
 }
 
 .sortable-chosen {
-  box-shadow: 0 0 0 2px $brand-start;
+  box-shadow: none;
 }
 
 .sortable-drag {

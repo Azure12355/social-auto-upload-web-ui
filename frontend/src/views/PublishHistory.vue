@@ -244,7 +244,7 @@
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Clock, Picture, Refresh, Upload, CircleCheck, Calendar, Delete, Check, Select, Close, Timer } from '@element-plus/icons-vue'
+import { Clock, Picture, Refresh, Upload, CircleCheck, Calendar, Delete, Check, Select, Close, Timer } from '@/icons'
 import { historyApi, statsApi, taskApi } from '@/api/v2'
 import { platformList, getPlatformByKey } from '@/config/platforms'
 import ChannelSummary from '@/components/ChannelSummary.vue'
@@ -588,7 +588,7 @@ onMounted(() => { fetchHistory(); fetchStats() })
 
       &:hover {
         border-color: rgba($brand-start, 0.35);
-        box-shadow: 0 0 24px rgba($brand-start, 0.08);
+        box-shadow: none;
       }
 
       .stat-icon {
@@ -603,7 +603,7 @@ onMounted(() => { fetchHistory(); fetchStats() })
 
       &:hover {
         border-color: rgba($brand-end, 0.35);
-        box-shadow: 0 0 24px rgba($brand-end, 0.08);
+        box-shadow: none;
       }
 
       .stat-icon {
@@ -618,7 +618,7 @@ onMounted(() => { fetchHistory(); fetchStats() })
 
       &:hover {
         border-color: rgba($accent-cyan, 0.35);
-        box-shadow: 0 0 24px rgba($accent-cyan, 0.08);
+        box-shadow: none;
       }
 
       .stat-icon {
@@ -652,10 +652,7 @@ onMounted(() => { fetchHistory(); fetchStats() })
       .stat-value {
         font-size: 28px;
         font-weight: 700;
-        background: $gradient-brand;
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
+        color: var(--text-primary);
         line-height: 1.2;
         letter-spacing: -0.5px;
       }
@@ -771,8 +768,8 @@ onMounted(() => { fetchHistory(); fetchStats() })
     padding: 10px 16px;
     border-radius: $radius-card;
     border: 1px solid $border-active;
-    background: linear-gradient(135deg, rgba($brand-start, 0.1), rgba($brand-end, 0.06));
-    box-shadow: 0 0 24px rgba($brand-start, 0.08);
+    background: #f7f9fc;
+    box-shadow: none;
     backdrop-filter: blur(8px);
   }
 
@@ -792,7 +789,7 @@ onMounted(() => { fetchHistory(); fetchStats() })
     align-items: center;
     gap: 6px;
     padding: 5px 12px;
-    background: linear-gradient(135deg, rgba($brand-start, 0.18), rgba($brand-end, 0.12));
+    background: #f7f9fc;
     border: 1px solid rgba($brand-start, 0.25);
     color: lighten($brand-start, 12%);
     font-size: 13px;
@@ -850,10 +847,8 @@ onMounted(() => { fetchHistory(); fetchStats() })
 
     &.is-selected {
       border-color: rgba($brand-start, 0.8);
-      background: linear-gradient(135deg, rgba($brand-start, 0.15), rgba($brand-end, 0.08));
-      box-shadow:
-        0 0 0 2px $brand-start,
-        0 8px 32px rgba($brand-start, 0.35);
+      background: #f7f9fc;
+      box-shadow: none;
       transform: translateY(-2px);
 
       // 多选模式下隐藏悬停遮罩,避免误触
@@ -923,11 +918,9 @@ onMounted(() => { fetchHistory(); fetchStats() })
     // (同时也兼容父级 .batch-card.is-selected 钩子)
     &.is-checked,
     .batch-card.is-selected & {
-      background: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 100%);
+      background: #2563eb;
       border-color: rgba($overlay-rgb, 0.95);
-      box-shadow:
-        0 0 0 3px rgba($brand-start, 0.35),
-        0 4px 16px rgba($brand-start, 0.55);
+      box-shadow: none;
       transform: scale(1.1);
 
       .selector-icon {
@@ -993,7 +986,7 @@ onMounted(() => { fetchHistory(); fetchStats() })
     padding: 1px 8px;
     border-radius: 4px;
     font-size: 11px;
-    font-weight: 500;
+    font-weight: 600;
 
     &.status-success, &.status-partial {
       background: rgba($accent-green, 0.15); color: #67c23a;
@@ -1017,7 +1010,7 @@ onMounted(() => { fetchHistory(); fetchStats() })
     padding: 1px 8px;
     border-radius: 10px;
     font-size: 11px;
-    font-weight: 500;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
     background: rgba($brand-start, 0.12);
     color: $brand-start;
@@ -1090,7 +1083,7 @@ onMounted(() => { fetchHistory(); fetchStats() })
         }
 
         &.is-active {
-          background: $gradient-brand;
+          background: $brand-fill;
           border-color: transparent;
           color: #fff;
         }

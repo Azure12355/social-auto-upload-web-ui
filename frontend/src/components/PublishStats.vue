@@ -30,7 +30,7 @@
 </template>
 
 <script setup>
-import { VideoPlay, Star, Collection, ChatLineRound } from '@element-plus/icons-vue'
+import { VideoPlay, Star, Collection, ChatLineRound } from '@/icons'
 
 const props = defineProps({
   compact: { type: Boolean, default: false },
@@ -101,50 +101,50 @@ function isPlaceholder(v) {
 
 // 4 个主题色（基于项目已有 platform/accent 调色板，轻量区分）
 .stat-item--blue {
-  background: linear-gradient(135deg, rgba($platform-channels, 0.08), rgba($overlay-rgb, 0.02));
+  background: #f7f9fc;
 
   .stat-icon {
     color: $platform-channels;
   }
 
   &.stat-item--compact {
-    background: linear-gradient(135deg, rgba($platform-channels, 0.04), rgba($overlay-rgb, 0.01));
+    background: #f7f9fc;
   }
 }
 
 .stat-item--rose {
-  background: linear-gradient(135deg, rgba($accent-rose, 0.08), rgba($overlay-rgb, 0.02));
+  background: #f7f9fc;
 
   .stat-icon {
     color: $accent-rose;
   }
 
   &.stat-item--compact {
-    background: linear-gradient(135deg, rgba($accent-rose, 0.04), rgba($overlay-rgb, 0.01));
+    background: #f7f9fc;
   }
 }
 
 .stat-item--cyan {
-  background: linear-gradient(135deg, rgba($accent-cyan, 0.08), rgba($overlay-rgb, 0.02));
+  background: #f7f9fc;
 
   .stat-icon {
     color: $accent-cyan;
   }
 
   &.stat-item--compact {
-    background: linear-gradient(135deg, rgba($accent-cyan, 0.04), rgba($overlay-rgb, 0.01));
+    background: #f7f9fc;
   }
 }
 
 .stat-item--green {
-  background: linear-gradient(135deg, rgba($accent-green, 0.08), rgba($overlay-rgb, 0.02));
+  background: #f7f9fc;
 
   .stat-icon {
     color: $accent-green;
   }
 
   &.stat-item--compact {
-    background: linear-gradient(135deg, rgba($accent-green, 0.04), rgba($overlay-rgb, 0.01));
+    background: #f7f9fc;
   }
 }
 
@@ -155,7 +155,7 @@ function isPlaceholder(v) {
   }
   .stat-value {
     color: $text-placeholder;
-    font-weight: 500;
+    font-weight: 600;
   }
 }
 

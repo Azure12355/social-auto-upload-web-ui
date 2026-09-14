@@ -58,7 +58,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { Search, Loading, TrendCharts } from '@element-plus/icons-vue'
+import { Search, Loading, TrendCharts } from '@/icons'
 import { douyinImageApi } from '@/api/douyinImage'
 
 const props = defineProps({

@@ -94,7 +94,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { Search, Loading, Location, Connection, Menu, Goods } from '@element-plus/icons-vue'
+import { Search, Loading, Location, Connection, Menu, Goods } from '@/icons'
 import { ElMessage } from 'element-plus'
 import { douyinImageApi } from '@/api/douyinImage'
 

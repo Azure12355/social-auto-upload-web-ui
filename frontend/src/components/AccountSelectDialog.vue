@@ -131,7 +131,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { Check } from '@element-plus/icons-vue'
+import { Check } from '@/icons'
 import { useAccountStore } from '@/stores/account'
 import { useAppStore } from '@/stores/app'
 import { accountApi } from '@/api/account'
@@ -309,7 +309,7 @@ watch(() => props.modelValue, async (visible) => {
     .account-section-count {
       font-size: 12px;
       color: $brand-start;
-      font-weight: 500;
+      font-weight: 600;
       padding: 2px 8px;
       background: rgba($brand-start, 0.12);
       border-radius: 10px;
@@ -400,9 +400,9 @@ watch(() => props.modelValue, async (visible) => {
     &.selected {
       background: rgba($brand-start, 0.12);
       border-color: $brand-start;
-      box-shadow: 0 0 0 1px rgba($brand-start, 0.25);
+      box-shadow: none;
 
-      // 选中态文字用品牌紫(亮色下是 #8b5cf6 深紫, 暗色下也是品牌色),
+      // 选中态文字用品牌紫(亮色下是 #2563eb 深紫, 暗色下也是品牌色),
       // 在浅紫底(rgba brand-start 0.12)上对比度足够, 不再写死白色
       // (亮色模式下白字在浅紫底上完全不可见)
       .account-name { color: $brand-start; font-weight: 600; }
@@ -437,7 +437,7 @@ watch(() => props.modelValue, async (visible) => {
 
     .account-name {
       font-size: 12px;
-      font-weight: 500;
+      font-weight: 600;
       color: $text-primary;
       white-space: nowrap;
       overflow: hidden;
@@ -465,7 +465,7 @@ watch(() => props.modelValue, async (visible) => {
       border: 1px solid;
       border-radius: 3px;
       font-size: 9px;
-      font-weight: 500;
+      font-weight: 600;
       line-height: 14px;
     }
 
@@ -515,7 +515,7 @@ watch(() => props.modelValue, async (visible) => {
     border: 1px solid;
     border-radius: 14px;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
     transition: all $transition-fast;
     background: transparent;

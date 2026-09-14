@@ -95,7 +95,7 @@
 
 <script setup>
 import { ref, computed, watch, onBeforeUnmount } from 'vue'
-import { VideoPlay, VideoPause, InfoFilled, WarningFilled } from '@element-plus/icons-vue'
+import { VideoPlay, VideoPause, InfoFilled, WarningFilled } from '@/icons'
 import { alipayApi } from '@/api/alipay'
 
 const props = defineProps({

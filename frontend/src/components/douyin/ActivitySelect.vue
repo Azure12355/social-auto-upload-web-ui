@@ -50,7 +50,7 @@
 
 <script setup>
 import { ref, onMounted, watch } from 'vue'
-import { Loading, Promotion } from '@element-plus/icons-vue'
+import { Loading, Promotion } from '@/icons'
 import { douyinImageApi } from '@/api/douyinImage'
 
 const props = defineProps({

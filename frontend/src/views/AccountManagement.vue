@@ -142,11 +142,7 @@
             @mouseenter="handleStatsHover"
           >
             <div class="stat-icon-wrap">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="5" cy="12" r="1"></circle>
-                <circle cx="12" cy="12" r="1"></circle>
-                <circle cx="19" cy="12" r="1"></circle>
-              </svg>
+              <Ellipsis />
             </div>
             <div class="stat-value">+{{ sortStats(account?.stats).length - getVisibleCount(account) }}</div>
             <div class="stat-label">更多</div>
@@ -479,8 +475,9 @@
 </template>
 
 <script setup>
+import { Ellipsis } from '@lucide/vue'
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick, h } from 'vue'
-import { Refresh, Loading, Link, Plus, Edit, Delete, Check, Folder, Key, CollectionTag, Close, Upload, SuccessFilled, CircleCheckFilled, CircleCloseFilled, Position, InfoFilled, Select, Search, Clock } from '@element-plus/icons-vue'
+import { Refresh, Loading, Link, Plus, Edit, Delete, Check, Folder, Key, CollectionTag, Close, Upload, SuccessFilled, CircleCheckFilled, CircleCloseFilled, Position, InfoFilled, Select, Search, Clock } from '@/icons'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { accountApi } from '@/api/account'
 import { useAccountStore } from '@/stores/account'
@@ -641,7 +638,7 @@ const getPlatformClass = (platform) => {
 
 const getPlatformColor = (platform) => {
   const p = getPlatformByName(platform)
-  return p?.color || '#8b5cf6'
+  return p?.color || '#2563eb'
 }
 
 const getPlatformBg = (platform) => {
@@ -1259,31 +1256,28 @@ const submitAccountForm = () => {
       color: $text-primary;
       margin: 0;
       letter-spacing: -0.5px;
-      background: $gradient-brand;
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      background-clip: text;
+      color: var(--text-primary);
     }
 
     .page-subtitle {
       margin: 8px 0 0;
       font-size: 14px;
       color: $text-muted;
-      font-weight: 400;
+      font-weight: 600;
     }
 
     .add-btn {
-      background: $gradient-brand;
+      background: $brand-fill;
       border: none;
       padding: 10px 20px;
       font-weight: 600;
       border-radius: 10px;
-      box-shadow: 0 4px 15px rgba($brand-start, 0.3);
+      box-shadow: none;
       transition: all $transition-base;
 
       &:hover {
         transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba($brand-start, 0.4);
+        box-shadow: none;
       }
     }
 
@@ -1320,7 +1314,7 @@ const submitAccountForm = () => {
       border-radius: 10px;
       color: $text-secondary;
       font-size: 14px;
-      font-weight: 500;
+      font-weight: 600;
       cursor: pointer;
       transition: all $transition-base;
 
@@ -1335,7 +1329,7 @@ const submitAccountForm = () => {
         border-color: $brand-start;
         color: $brand-start;
         font-weight: 600;
-        box-shadow: 0 0 20px rgba($brand-start, 0.2);
+        box-shadow: none;
       }
 
       .tab-count {
@@ -1371,7 +1365,7 @@ const submitAccountForm = () => {
 
         &:hover, &.is-focus {
           border-color: rgba($brand-start, 0.5);
-          box-shadow: 0 0 0 3px rgba($brand-start, 0.1);
+          box-shadow: none;
         }
       }
     }
@@ -1467,7 +1461,7 @@ const submitAccountForm = () => {
       left: 0;
       right: 0;
       height: 3px;
-      background: linear-gradient(90deg, transparent, rgba($overlay-rgb, 0.1), transparent);
+      background: #f7f9fc;
       border-radius: 16px 16px 0 0;
       opacity: 0;
       transition: opacity $transition-base;
@@ -1476,7 +1470,7 @@ const submitAccountForm = () => {
     &:hover {
       transform: translateY(-4px);
       border-color: rgba($brand-start, 0.4);
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba($brand-start, 0.1);
+      box-shadow: none;
 
       &::before {
         opacity: 1;
@@ -1541,7 +1535,7 @@ const submitAccountForm = () => {
             align-items: center;
             gap: 5px;
             font-size: 11px;
-            font-weight: 500;
+            font-weight: 600;
             padding: 2px 8px;
             border-radius: 12px;
 
@@ -1760,7 +1754,7 @@ const submitAccountForm = () => {
             opacity: 0;
             transition: opacity 150ms ease, transform 150ms ease, visibility 150ms;
 
-            // 浮窗样式:品牌紫渐变背景,白色文字,跟卡片整体调性一致
+            // 蓝色浮窗搭配白色文字
             position: absolute;
             bottom: calc(100% + 8px);
             left: 50%;
@@ -1772,9 +1766,9 @@ const submitAccountForm = () => {
             min-width: 220px;
             padding: 10px 14px;
             border-radius: $radius-base;
-            background: linear-gradient(135deg, rgba($brand-start, 0.95), rgba($brand-end, 0.92));
+            background: #2563eb;
             border: 1px solid rgba($brand-start, 0.6);
-            box-shadow: 0 6px 20px rgba($brand-start, 0.35), 0 2px 6px rgba(0, 0, 0, 0.15);
+            box-shadow: none;
 
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -1803,7 +1797,7 @@ const submitAccountForm = () => {
             .name {
               font-size: 12px;
               color: rgba(255, 255, 255, 0.78);
-              font-weight: 500;
+              font-weight: 600;
             }
 
             .value {
@@ -1841,7 +1835,7 @@ const submitAccountForm = () => {
     .account-tags-label {
       font-size: 12px;
       color: $text-muted;
-      font-weight: 500;
+      font-weight: 600;
       flex: 0 0 auto;
       user-select: none;
     }
@@ -1887,7 +1881,7 @@ const submitAccountForm = () => {
       border: 1px solid;
       border-radius: 4px;
       font-size: 11px;
-      font-weight: 500;
+      font-weight: 600;
       line-height: 16px;
       white-space: nowrap;
       flex-shrink: 0;
@@ -1973,7 +1967,7 @@ const submitAccountForm = () => {
         border: none;
         border-radius: 8px;
         font-size: 12px;
-        font-weight: 500;
+        font-weight: 600;
         cursor: pointer;
         transition: all $transition-base;
         background: rgba($overlay-rgb, 0.05);
@@ -2021,7 +2015,7 @@ const submitAccountForm = () => {
         &.creator {
           background: rgba($accent-cyan, 0.1);
           color: $accent-cyan;
-          &:hover:not(:disabled) { background: rgba($accent-cyan, 0.2); box-shadow: 0 2px 10px rgba($accent-cyan, 0.2); }
+          &:hover:not(:disabled) { background: rgba($accent-cyan, 0.2); box-shadow: none; }
         }
 
         &.delete {
@@ -2132,7 +2126,7 @@ const submitAccountForm = () => {
         border-radius: 8px;
         padding: 4px 12px;
         &:hover, &.is-focus {
-          box-shadow: 0 0 0 1px rgba($brand-start, 0.5) inset;
+          box-shadow: none;
         }
       }
       .platform-search :deep(.el-input__inner) {
@@ -2153,7 +2147,7 @@ const submitAccountForm = () => {
       gap: 6px;
       margin-bottom: 8px;
       font-size: 12.5px;
-      font-weight: 500;
+      font-weight: 600;
       color: $text-primary;
       flex-shrink: 0;
 
@@ -2223,7 +2217,7 @@ const submitAccountForm = () => {
 
         .card-name {
           font-size: 13px;
-          font-weight: 500;
+          font-weight: 600;
           color: $text-primary;
           white-space: nowrap;
           overflow: hidden;
@@ -2268,7 +2262,7 @@ const submitAccountForm = () => {
       flex: 1;
     }
     .import-textarea :deep(textarea) {
-      font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', monospace;
+      font-family: var(--font-family);
       font-size: 12.5px;
       line-height: 1.6;
       padding: 12px;
@@ -2283,7 +2277,7 @@ const submitAccountForm = () => {
       &:focus {
         background: $bg-base;
         border-color: $brand-start;
-        box-shadow: 0 0 0 2px rgba($brand-start, 0.15);
+        box-shadow: none;
       }
       &::placeholder {
         color: rgba($overlay-rgb, 0.25);
@@ -2342,7 +2336,7 @@ const submitAccountForm = () => {
         }
         .platform-name {
           color: $text-primary;
-          font-weight: 500;
+          font-weight: 600;
         }
       }
     }
@@ -2363,12 +2357,12 @@ const submitAccountForm = () => {
 
         .progress-bar-fill {
           height: 100%;
-          background: linear-gradient(90deg, #{$brand-start} 0%, #{$brand-end} 100%);
+          background: #2563eb;
           border-radius: 999px;
           transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 
           &.is-error {
-            background: linear-gradient(90deg, #ef4444 0%, #f87171 100%);
+            background: #ef4444;
           }
         }
       }
@@ -2435,7 +2429,7 @@ const submitAccountForm = () => {
 
           .step-title {
             font-size: 14px;
-            font-weight: 500;
+            font-weight: 600;
             color: $text-primary;
             margin-bottom: 2px;
             transition: color 0.3s;
@@ -2461,7 +2455,7 @@ const submitAccountForm = () => {
         &.is-process .step-indicator {
           background: rgba($brand-start, 0.12);
           border-color: rgba($brand-start, 0.4);
-          box-shadow: 0 0 0 4px rgba($brand-start, 0.08);
+          box-shadow: none;
         }
 
         /* finish 状态 */
@@ -2485,9 +2479,7 @@ const submitAccountForm = () => {
       gap: 14px;
       padding: 14px;
       margin-top: 4px;
-      background: linear-gradient(135deg,
-        rgba($brand-start, 0.08) 0%,
-        rgba($brand-end, 0.04) 100%);
+      background: #f7f9fc;
       border: 1px solid rgba($brand-start, 0.25);
       border-radius: 12px;
 
@@ -2504,7 +2496,7 @@ const submitAccountForm = () => {
         display: flex;
         align-items: center;
         justify-content: center;
-        background: linear-gradient(135deg, $brand-start, $brand-end);
+        background: #2563eb;
         color: #fff;
         font-size: 20px;
         font-weight: 600;
@@ -2538,7 +2530,7 @@ const submitAccountForm = () => {
   }
   .footer-btn-primary {
     min-width: 110px;
-    background: linear-gradient(135deg, $brand-start, $brand-end);
+    background: #2563eb;
     border: none;
     font-weight: 600;
     display: inline-flex;

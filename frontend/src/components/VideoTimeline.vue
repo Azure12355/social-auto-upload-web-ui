@@ -32,7 +32,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { Loading } from '@element-plus/icons-vue'
+import { Loading } from '@/icons'
 
 const THUMB_WIDTH = 80
 const MARKER_INTERVAL = 10

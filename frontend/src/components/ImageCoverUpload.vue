@@ -58,7 +58,7 @@
 <script setup>
 import { ref } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Upload, Delete, FolderOpened } from '@element-plus/icons-vue'
+import { Upload, Delete, FolderOpened } from '@/icons'
 import { getFileUrl } from '@/utils/storage'
 import MaterialUploader from '@/components/MaterialUploader.vue'
 
@@ -118,7 +118,7 @@ function onUploaded(d) {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: $gradient-brand;
+  background: $brand-fill;
 }
 
 .cover-body {
@@ -173,7 +173,7 @@ function onUploaded(d) {
   font-size: 12px;
   cursor: pointer;
   transition: $transition-fast;
-  font-family: inherit;
+  font-family: var(--font-family);
 
   &:hover {
     background: rgba($overlay-rgb, 0.2);
@@ -214,7 +214,7 @@ function onUploaded(d) {
   font-size: 13px;
   cursor: pointer;
   transition: $transition-base;
-  font-family: inherit;
+  font-family: var(--font-family);
 
   &:hover {
     border-color: $brand-start;

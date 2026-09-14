@@ -88,7 +88,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { Search, VideoPlay, Loading, InfoFilled } from '@element-plus/icons-vue'
+import { Search, VideoPlay, Loading, InfoFilled } from '@/icons'
 import { douyinImageApi } from '@/api/douyinImage'
 
 const props = defineProps({

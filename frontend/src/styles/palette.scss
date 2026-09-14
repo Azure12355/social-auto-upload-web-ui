@@ -1,0 +1,87 @@
+:root {
+  --font-family: "PingFang SC", "苹方-简", -apple-system, BlinkMacSystemFont, "Microsoft YaHei", sans-serif;
+  --el-font-family: var(--font-family);
+  color-scheme: light;
+
+  --bg-base: #f8f8f8;
+  --bg-elevated: #ffffff;
+  --bg-base-rgb: 248, 248, 248;
+  --bg-elevated-rgb: 255, 255, 255;
+
+  --text-primary: #25282e;
+  --text-secondary: #737982;
+  --text-muted: #9298a1;
+  --text-placeholder: #9298a1;
+
+  --border: rgba(15, 23, 42, 0.1);
+  --border-light: rgba(15, 23, 42, 0.06);
+  --border-active: rgba(37, 99, 235, 0.35);
+
+  --overlay-rgb: 15, 23, 42;
+  --overlay-strong-rgb: 15, 23, 42;
+
+  --surface: rgba(15, 23, 42, 0.03);
+  --surface-hover: rgba(15, 23, 42, 0.05);
+  --surface-active: rgba(15, 23, 42, 0.08);
+
+  --shadow-card: none;
+  --shadow-dialog: 0 25px 50px rgba(15, 23, 42, 0.18);
+  --shadow-overlay: rgba(15, 23, 42, 0.25);
+
+  --popper-bg: #ffffff;
+  --popper-border: rgba(15, 23, 42, 0.1);
+  --popper-hover: rgba(15, 23, 42, 0.05);
+  --popper-text: #25282e;
+  --popper-text-muted: #9298a1;
+
+  --scrollbar-track: #f1f5f9;
+
+  --mask: rgba(15, 23, 42, 0.45);
+  --mask-light: rgba(15, 23, 42, 0.2);
+
+  --el-bg-color: #ffffff;
+  --el-bg-color-page: #f8f8f8;
+  --el-bg-color-overlay: #ffffff;
+
+  --el-text-color-primary: #25282e;
+  --el-text-color-regular: #475569;
+  --el-text-color-secondary: #737982;
+  --el-text-color-placeholder: #9298a1;
+  --el-text-color-disabled: #cbd5e1;
+
+  --el-border-color: rgba(15, 23, 42, 0.1);
+  --el-border-color-light: rgba(15, 23, 42, 0.08);
+  --el-border-color-lighter: rgba(15, 23, 42, 0.06);
+  --el-border-color-extra-light: rgba(15, 23, 42, 0.04);
+
+  --el-fill-color: #f1f5f9;
+  --el-fill-color-light: rgba(15, 23, 42, 0.04);
+  --el-fill-color-lighter: rgba(15, 23, 42, 0.03);
+  --el-fill-color-extra-light: rgba(15, 23, 42, 0.02);
+  --el-fill-color-dark: rgba(15, 23, 42, 0.06);
+  --el-fill-color-darker: rgba(15, 23, 42, 0.08);
+  --el-fill-color-blank: #ffffff;
+
+  --el-color-primary: #2563eb;
+  --el-color-primary-light-3: #5b87ee;
+  --el-color-primary-light-5: #93b2f5;
+  --el-color-primary-light-7: #c4d5fa;
+  --el-color-primary-light-8: #e0eaff;
+  --el-color-primary-light-9: #eff5ff;
+  --el-color-primary-dark-2: #1d4ed8;
+
+  --el-box-shadow: 0 4px 16px rgba(15, 23, 42, 0.08);
+  --el-box-shadow-light: 0 2px 10px rgba(15, 23, 42, 0.06);
+  --el-box-shadow-lighter: 0 1px 4px rgba(15, 23, 42, 0.04);
+  --el-box-shadow-dark: 0 8px 24px rgba(15, 23, 42, 0.14);
+
+  --el-mask-color: rgba(15, 23, 42, 0.45);
+  --el-mask-color-extra-light: rgba(15, 23, 42, 0.2);
+
+  --el-border-radius-base: 10px;
+  --el-border-radius-small: 8px;
+  --el-border-radius-round: 20px;
+
+  --el-font-size-base: 14px;
+  --el-font-size-small: 13px;
+}

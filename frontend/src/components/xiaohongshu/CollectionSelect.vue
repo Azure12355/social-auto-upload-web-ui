@@ -49,7 +49,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { Search, Loading } from '@element-plus/icons-vue'
+import { Search, Loading } from '@/icons'
 import { xhsApi } from '@/api/xiaohongshu'
 
 const props = defineProps({

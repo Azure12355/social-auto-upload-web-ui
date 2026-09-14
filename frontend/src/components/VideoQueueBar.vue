@@ -69,7 +69,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { Plus, Close, VideoCameraFilled, FolderOpened, UploadFilled } from '@element-plus/icons-vue'
+import { Plus, Close, VideoCameraFilled, FolderOpened, UploadFilled } from '@/icons'
 
 const props = defineProps({
   videos: { type: Array, default: () => [] },  // [{name, coverUrl, accountCount, hasVideo, warn, hasSchedule}]
@@ -153,7 +153,7 @@ const totalAccounts = computed(() =>
     &.active {
       border-color: $brand-start;
       border-width: 2px;
-      box-shadow: 0 0 0 2px rgba($brand-start, 0.15);
+      box-shadow: none;
     }
 
     .vq-thumb {

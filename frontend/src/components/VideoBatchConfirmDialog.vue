@@ -135,7 +135,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { VideoCameraFilled } from '@element-plus/icons-vue'
+import { VideoCameraFilled } from '@/icons'
 
 const props = defineProps({
   visible: { type: Boolean, default: false },

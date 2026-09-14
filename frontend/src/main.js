@@ -5,8 +5,7 @@ import pinia from './stores'
 import ElementPlus from 'element-plus'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import 'element-plus/dist/index.css'
-import 'element-plus/theme-chalk/dark/css-vars.css'
-import * as ElementPlusIconsVue from '@element-plus/icons-vue'
+import * as AppIcons from '@/icons'
 import './styles/index.scss'
 import { APP_FULL_NAME } from './config/app'
 import { useAppStore } from './stores/app'
@@ -15,8 +14,8 @@ document.title = APP_FULL_NAME
 
 const app = createApp(App)
 
-// 注册 Element Plus 图标
-for (const [key, component] of Object.entries(ElementPlusIconsVue)) {
+// 注册统一的 Lucide 界面图标
+for (const [key, component] of Object.entries(AppIcons)) {
   app.component(key, component)
 }
 

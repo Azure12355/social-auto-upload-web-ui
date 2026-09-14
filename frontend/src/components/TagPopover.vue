@@ -45,7 +45,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { Check, Plus } from '@element-plus/icons-vue'
+import { Check, Plus } from '@/icons'
 import { accountApi } from '@/api/account'
 import { useAccountStore } from '@/stores/account'
 
@@ -125,7 +125,7 @@ async function handleCreate() {
     &:hover { background: rgba($overlay-rgb, 0.06); }
     .tag-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
     .tag-name { flex: 1; }
-    .tag-check { color: #8b5cf6; }
+    .tag-check { color: #2563eb; }
   }
   .tag-popover-create {
     display: flex;
@@ -133,7 +133,7 @@ async function handleCreate() {
     gap: 6px;
     padding: 6px 8px;
     font-size: 13px;
-    color: #8b5cf6;
+    color: #2563eb;
     cursor: pointer;
     border-radius: 6px;
     &:hover { background: rgba($brand-start, 0.1); }

@@ -47,7 +47,7 @@
 
 <script setup>
 import { ref, watch } from 'vue'
-import { Search, Loading } from '@element-plus/icons-vue'
+import { Search, Loading } from '@/icons'
 import { vivoApi } from '@/api/vivo'
 
 const props = defineProps({

@@ -289,7 +289,7 @@ import { ref, reactive, computed, watch, nextTick, onMounted } from 'vue'
 import {
   Upload, Picture, PictureFilled,
   Document, FullScreen, MagicStick, Setting, Promotion, UserFilled
-} from '@element-plus/icons-vue'
+} from '@/icons'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAccountStore } from '@/stores/account'
 import { useAppStore } from '@/stores/app'
@@ -1176,7 +1176,7 @@ onMounted(async () => {
   padding: 14px 28px;
   border-bottom: 1px solid rgba($overlay-rgb, 0.06);
   flex-shrink: 0;
-  background: linear-gradient(90deg, rgba($brand-start, 0.04) 0%, transparent 40%, transparent 60%, rgba($info-color, 0.03) 100%);
+  background: #f7f9fc;
 
   .header-left {
     display: flex;
@@ -1217,15 +1217,15 @@ onMounted(async () => {
 
     .header-btn--primary {
       // 一键发布: 保留项目渐变 + 阴影
-      background: linear-gradient(135deg, #8b5cf6, #6366f1) !important;
+      background: #2563eb !important;
       border: none !important;
-      box-shadow: 0 4px 20px rgba($brand-start, 0.35) !important;
+      box-shadow: none;
       font-weight: 700;
       letter-spacing: 0.04em;
       padding: 10px 24px !important;
 
       &:hover {
-        box-shadow: 0 6px 28px rgba($brand-start, 0.5) !important;
+        box-shadow: none;
         transform: translateY(-1px);
         opacity: 1 !important;
       }
@@ -1284,8 +1284,8 @@ onMounted(async () => {
     flex-shrink: 0;
 
     &.purple {
-      background: linear-gradient(180deg, #8b5cf6, #6366f1);
-      box-shadow: 0 0 10px rgba($brand-start, 0.4);
+      background: #2563eb;
+      box-shadow: none;
     }
   }
 
@@ -1346,7 +1346,7 @@ onMounted(async () => {
     &:hover { border-color: rgba($brand-start, 0.3); }
     &:focus, &.is-focus {
       border-color: rgba($brand-start, 0.5);
-      box-shadow: 0 0 0 3px rgba($brand-start, 0.08);
+      box-shadow: none;
     }
   }
 
@@ -1358,7 +1358,7 @@ onMounted(async () => {
 
 .divider {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba($brand-start, 0.15) 30%, rgba($brand-start, 0.15) 70%, transparent);
+  background: #f7f9fc;
   margin: 8px 0 28px;
 }
 
@@ -1440,7 +1440,7 @@ onMounted(async () => {
     transition: all 0.2s ease;
 
     &:hover { border-color: rgba($brand-start, 0.4); background: rgba($bg-elevated-rgb, 0.7); }
-    &.is-focus { border-color: rgba($brand-start, 0.6); background: rgba($bg-elevated-rgb, 0.7); box-shadow: 0 0 0 3px rgba($brand-start, 0.08); }
+    &.is-focus { border-color: rgba($brand-start, 0.6); background: rgba($bg-elevated-rgb, 0.7); box-shadow: none; }
   }
 
   :deep(.el-input__inner) {
@@ -1458,7 +1458,7 @@ onMounted(async () => {
     transition: all 0.2s ease;
 
     &:hover { border-color: rgba($brand-start, 0.4); }
-    &:focus { border-color: rgba($brand-start, 0.6); box-shadow: 0 0 0 3px rgba($brand-start, 0.08); }
+    &:focus { border-color: rgba($brand-start, 0.6); box-shadow: none; }
   }
 
   .radio-row { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -1506,7 +1506,7 @@ onMounted(async () => {
     color: #c4b5fd;
     border-radius: 16px;
     padding: 0 14px;
-    font-weight: 500;
+    font-weight: 600;
   }
 }
 
@@ -1530,16 +1530,16 @@ onMounted(async () => {
 
   .hint-icon { opacity: 0.2; margin-bottom: 16px; }
 
-  p { font-size: 15px; margin: 4px 0; font-weight: 500; }
+  p { font-size: 15px; margin: 4px 0; font-weight: 600; }
 
-  .hint-sub { font-size: 13px; color: $text-muted; font-weight: 400; }
+  .hint-sub { font-size: 13px; color: $text-muted; font-weight: 600; }
 }
 
 // ========== PHONE PREVIEW PANEL ==========
 .phone-panel {
   width: 380px;
   flex-shrink: 0;
-  background: linear-gradient(180deg, $bg-elevated 0%, $bg-base 100%);
+  background: #f7f9fc;
   border-left: 1px solid rgba($overlay-rgb, 0.06);
   display: flex;
   flex-direction: column;
@@ -1573,14 +1573,11 @@ onMounted(async () => {
 
 .phone-mockup {
   position: relative;
-  background: linear-gradient(145deg, #1e1e3a, #14142a);
+  background: #f7f9fc;
   border: 2px solid rgba($brand-start, 0.12);
   border-radius: 36px;
   padding: 10px;
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba($brand-start, 0.06),
-    0 0 60px rgba($brand-start, 0.06);
+  box-shadow: none;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1588,10 +1585,7 @@ onMounted(async () => {
   width: 88%;
 
   &:hover {
-    box-shadow:
-      0 20px 56px rgba(0, 0, 0, 0.55),
-      0 0 0 1px rgba($brand-start, 0.1),
-      0 0 80px rgba($brand-start, 0.1);
+    box-shadow: none;
     transform: translateY(-2px);
   }
 }
@@ -1627,7 +1621,7 @@ onMounted(async () => {
   font-size: 12px;
   cursor: pointer;
   transition: all 0.2s ease;
-  font-weight: 500;
+  font-weight: 600;
 
   &:hover {
     color: $brand-start;
@@ -1641,7 +1635,7 @@ onMounted(async () => {
 .phone-home-bar {
   width: 48px;
   height: 4px;
-  background: linear-gradient(90deg, #8b5cf6, #3b82f6);
+  background: #2563eb;
   border-radius: 2px;
   margin-top: 8px;
   opacity: 0.5;
@@ -1693,11 +1687,11 @@ onMounted(async () => {
   background: rgba($overlay-rgb, 0.025);
   color: $text-secondary;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.2s ease;
   outline: none;
-  font-family: inherit;
+  font-family: var(--font-family);
   line-height: 1;
 
   .el-icon { flex-shrink: 0; color: $text-muted; transition: all 0.2s ease; }
@@ -1750,7 +1744,7 @@ onMounted(async () => {
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
   }
 
-  .music-name { font-size: 14px; color: $popper-text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+  .music-name { font-size: 14px; color: $popper-text; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
   .music-author { font-size: 12px; color: $text-secondary; }
 }
 

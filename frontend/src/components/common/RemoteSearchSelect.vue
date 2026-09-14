@@ -92,7 +92,7 @@
 
 <script setup>
 import { ref, watch, computed, onUnmounted } from 'vue'
-import { Search, CircleClose, Promotion, Picture, Check, MagicStick } from '@element-plus/icons-vue'
+import { Search, CircleClose, Promotion, Picture, Check, MagicStick } from '@/icons'
 
 const props = defineProps({
   // v-model 绑定的名称字符串(原契约)
@@ -320,7 +320,7 @@ watch(() => props.modelValue, (val) => {
       box-shadow: 0 0 0 1px $border-active inset;
     }
     &.is-focused {
-      box-shadow: 0 0 0 1px rgba($brand-start, 0.5) inset;
+      box-shadow: none;
     }
   }
   :deep(.el-select__placeholder),
@@ -340,7 +340,7 @@ watch(() => props.modelValue, (val) => {
   backdrop-filter: blur(16px);
   border: 1px solid $border;
   border-radius: 14px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba($brand-start, 0.05);
+  box-shadow: none;
   overflow: hidden;
   padding: 0;
 
@@ -358,14 +358,14 @@ watch(() => props.modelValue, (val) => {
     top: 0;
     z-index: 2;
     padding: 14px 14px 10px;
-    background: linear-gradient(180deg, rgba($bg-elevated-rgb, 0.98) 70%, rgba($bg-elevated-rgb, 0));
+    background: #f7f9fc;
     // 底部渐隐分隔线(替代生硬实线)
     &::after {
       content: '';
       position: absolute;
       left: 14px; right: 14px; bottom: 0;
       height: 1px;
-      background: linear-gradient(90deg, transparent, $border 20%, $border 80%, transparent);
+      background: #2563eb;
     }
   }
 
@@ -383,7 +383,7 @@ watch(() => props.modelValue, (val) => {
     &.is-focused {
       background: rgba($overlay-rgb, 0.06);
       border-color: rgba($brand-start, 0.5);
-      box-shadow: 0 0 0 3px rgba($brand-start, 0.12);
+      box-shadow: none;
     }
   }
   .rss-search-icon {
@@ -467,7 +467,7 @@ watch(() => props.modelValue, (val) => {
       left: 0; top: 10px; bottom: 10px;
       width: 3px;
       border-radius: 0 3px 3px 0;
-      background: $gradient-brand;
+      background: $brand-fill;
       opacity: 0;
       transition: opacity 0.15s;
     }
@@ -489,7 +489,7 @@ watch(() => props.modelValue, (val) => {
     width: 100%; height: 100%;
     display: flex; align-items: center; justify-content: center;
     color: $text-muted;
-    background: linear-gradient(135deg, rgba($brand-start, 0.1), rgba($brand-end, 0.06));
+    background: #f7f9fc;
   }
 
   .rss-option-info {
@@ -498,7 +498,7 @@ watch(() => props.modelValue, (val) => {
   }
   .rss-option-label {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
     line-height: 1.2;          // 紧凑行高,避免默认 1.5 在 label 下方留太多空白
     color: $text-primary;
     overflow: hidden;
@@ -557,7 +557,7 @@ watch(() => props.modelValue, (val) => {
     width: 7px;
     height: 7px;
     border-radius: 50%;
-    background: $gradient-brand;
+    background: $brand-fill;
     animation: rss-pulse 1.2s ease-in-out infinite;
     &:nth-child(2) { animation-delay: 0.18s; }
     &:nth-child(3) { animation-delay: 0.36s; }

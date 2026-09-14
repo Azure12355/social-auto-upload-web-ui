@@ -183,7 +183,7 @@
 import { ref, reactive, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ArrowLeft, WarningFilled, DocumentRemove, CircleCloseFilled, Picture, Timer } from '@element-plus/icons-vue'
+import { ArrowLeft, WarningFilled, DocumentRemove, CircleCloseFilled, Picture, Timer } from '@/icons'
 import { useAccountStore } from '@/stores/account'
 import { accountApi } from '@/api/account'
 import { historyApi, taskApi } from '@/api/v2'
@@ -473,7 +473,7 @@ onMounted(async () => {
   padding: 2px 8px;
   border-radius: 4px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.02em;
 
   &.status-success, &.status-partial {
@@ -502,7 +502,7 @@ onMounted(async () => {
   padding: 2px 10px;
   border-radius: 10px;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   background: rgba($brand-start, 0.12);
   color: $brand-start;
@@ -599,7 +599,7 @@ onMounted(async () => {
       font-size: 11px;
       padding: 2px 8px;
       border-radius: 10px;
-      font-weight: 500;
+      font-weight: 600;
       letter-spacing: 0.02em;
     }
 
@@ -777,7 +777,7 @@ onMounted(async () => {
     line-height: 1.5;
 
     code {
-      font-family: 'Fira Code', 'JetBrains Mono', Menlo, monospace;
+      font-family: var(--font-family);
       font-size: 12px;
       background: rgba($overlay-rgb, 0.05);
       padding: 2px 8px;

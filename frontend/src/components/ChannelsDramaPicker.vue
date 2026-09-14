@@ -119,7 +119,7 @@
 <script setup>
 import { ref, watch, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Search, Picture, DocumentRemove } from '@element-plus/icons-vue'
+import { Search, Picture, DocumentRemove } from '@/icons'
 import { channelsDramaApi } from '@/api/channels_drama'
 
 const props = defineProps({
@@ -444,7 +444,7 @@ html.dark .drama-picker-dialog {
   border-radius: 6px;
 }
 .drama-picker-dialog .el-loading-spinner {
-  .circular .path { stroke: #8b5cf6; }
-  .el-loading-text { color: #8b5cf6; }
+  .circular .path { stroke: #2563eb; }
+  .el-loading-text { color: #2563eb; }
 }
 </style>

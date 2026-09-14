@@ -104,7 +104,7 @@ import { ref, computed, watch } from 'vue'
 import {
   ZoomIn, ZoomOut, RefreshLeft, RefreshRight,
   FullScreen, Close, ArrowLeft, ArrowRight, Picture
-} from '@element-plus/icons-vue'
+} from '@/icons'
 
 const props = defineProps({
   images: { type: Array, default: () => [] },
@@ -372,7 +372,7 @@ defineExpose({ open, close })
 .preview-title {
   color: rgba($overlay-rgb, 0.85);
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   user-select: none;
 }
 
@@ -412,7 +412,7 @@ defineExpose({ open, close })
   min-width: 40px;
   text-align: center;
   user-select: none;
-  font-family: monospace;
+  font-family: var(--font-family);
 }
 
 .header-divider {

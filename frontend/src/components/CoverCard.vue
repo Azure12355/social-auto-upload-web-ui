@@ -61,7 +61,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { Picture, Edit, Delete, Loading } from '@element-plus/icons-vue'
+import { Picture, Edit, Delete, Loading } from '@/icons'
 import { getFileUrl } from '@/utils/storage'
 
 const props = defineProps({
@@ -110,7 +110,7 @@ defineEmits([
   }
   &.has-cover {
     border-color: rgba($brand-start, 0.15);
-    box-shadow: 0 0 0 1px rgba($brand-start, 0.06);
+    box-shadow: none;
   }
 }
 
@@ -147,7 +147,7 @@ defineEmits([
   color: $text-muted;
   font-size: 11px;
   font-weight: 600;
-  font-family: monospace;
+  font-family: var(--font-family);
   padding: 3px 9px;
   border-radius: 5px;
   cursor: pointer;
@@ -157,9 +157,9 @@ defineEmits([
     color: $text-primary;
   }
   &.active {
-    background: $gradient-brand;
+    background: $brand-fill;
     color: #fff;
-    box-shadow: 0 1px 4px rgba($brand-start, 0.3);
+    box-shadow: none;
   }
 }
 
@@ -167,7 +167,7 @@ defineEmits([
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: $gradient-brand;
+  background: $brand-fill;
 }
 
 .cover-body {
@@ -220,7 +220,7 @@ defineEmits([
   font-size: 13px;
   cursor: pointer;
   transition: $transition-fast;
-  font-family: inherit;
+  font-family: var(--font-family);
 
   &:hover {
     background: rgba($overlay-rgb, 0.2);
@@ -259,14 +259,14 @@ defineEmits([
   align-items: center;
   justify-content: center;
   border-radius: 12px;
-  background: $gradient-brand-subtle;
+  background: $brand-soft;
   color: $brand-start;
   margin-bottom: 4px;
 }
 
 .cover-empty-title {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   color: $text-secondary;
 }
 
@@ -294,11 +294,7 @@ defineEmits([
   .cover-cropping-glow {
     position: absolute;
     inset: 0;
-    background: radial-gradient(
-      ellipse at center,
-      rgba($brand-start, 0.08) 0%,
-      transparent 70%
-    );
+    background: #f7f9fc;
     animation: cropping-pulse 2.4s ease-in-out infinite;
     pointer-events: none;
   }
@@ -349,7 +345,7 @@ defineEmits([
     width: 40%;
     height: 100%;
     border-radius: 2px;
-    background: $gradient-brand;
+    background: $brand-fill;
     animation: cropping-bar 1.6s ease-in-out infinite;
   }
 }

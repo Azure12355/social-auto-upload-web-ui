@@ -115,7 +115,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { Search, Check, Shop } from '@element-plus/icons-vue'
+import { Search, Check, Shop } from '@/icons'
 import { jdApi } from '@/api/jd'
 
 const props = defineProps({

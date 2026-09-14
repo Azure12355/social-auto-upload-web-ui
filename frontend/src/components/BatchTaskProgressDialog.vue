@@ -127,7 +127,7 @@
 <script setup>
 import { ref, computed, watch, onBeforeUnmount, onMounted, triggerRef } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Loading, Clock, CircleCheckFilled, CircleCloseFilled, VideoCameraFilled, ArrowDown, Timer } from '@element-plus/icons-vue'
+import { Loading, Clock, CircleCheckFilled, CircleCloseFilled, VideoCameraFilled, ArrowDown, Timer } from '@/icons'
 import { historyApi, taskApi } from '@/api/v2'
 
 // 批量视频发布实时进度弹窗：

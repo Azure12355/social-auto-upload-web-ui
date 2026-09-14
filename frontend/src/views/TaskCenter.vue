@@ -118,7 +118,7 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { Refresh, List } from '@element-plus/icons-vue'
+import { Refresh, List } from '@/icons'
 import { ElMessage } from 'element-plus'
 import { taskApi } from '@/api/v2'
 import { platformCssMap } from '@/config/platforms'
@@ -312,7 +312,7 @@ onBeforeUnmount(() => {
       margin: 6px 0 0;
       font-size: 14px;
       color: $text-muted;
-      font-weight: 400;
+      font-weight: 600;
     }
   }
 
@@ -323,7 +323,7 @@ onBeforeUnmount(() => {
     gap: 16px;
     padding: 12px 20px;
     margin-bottom: 16px;
-    background: $gradient-brand-subtle;
+    background: $brand-soft;
     border: 1px solid $border-active;
     border-radius: $radius-card;
 
@@ -409,10 +409,10 @@ onBeforeUnmount(() => {
         }
 
         &.active {
-          background: $gradient-brand-subtle;
+          background: $brand-soft;
           border-color: $border-active;
           color: $text-primary;
-          font-weight: 500;
+          font-weight: 600;
         }
       }
     }
@@ -429,7 +429,7 @@ onBeforeUnmount(() => {
         --el-table-header-text-color: #{$text-secondary};
 
         th.el-table__cell {
-          font-weight: 500;
+          font-weight: 600;
           font-size: 13px;
           border-bottom-color: $border;
         }
@@ -440,7 +440,7 @@ onBeforeUnmount(() => {
       }
 
       .task-id {
-        font-family: 'SF Mono', 'Fira Code', monospace;
+        font-family: var(--font-family);
         font-size: 12px;
         color: $text-muted;
         background: rgba($overlay-rgb, 0.04);
@@ -449,7 +449,7 @@ onBeforeUnmount(() => {
       }
 
       .account-name {
-        font-weight: 500;
+        font-weight: 600;
         color: $text-primary;
       }
 
@@ -474,7 +474,7 @@ onBeforeUnmount(() => {
         padding: 3px 12px;
         border-radius: 20px;
         font-size: 12px;
-        font-weight: 500;
+        font-weight: 600;
         line-height: 1.5;
         white-space: nowrap;
 
@@ -511,7 +511,7 @@ onBeforeUnmount(() => {
         padding: 3px 12px;
         border-radius: 20px;
         font-size: 12px;
-        font-weight: 500;
+        font-weight: 600;
         line-height: 1.5;
         white-space: nowrap;
 
@@ -608,7 +608,7 @@ onBeforeUnmount(() => {
           border-radius: $radius-sm;
 
           &.is-active {
-            background: $gradient-brand-subtle;
+            background: $brand-soft;
             border-color: $border-active;
             color: $text-primary;
           }

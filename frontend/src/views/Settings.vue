@@ -6,7 +6,7 @@
     <!-- 代理设置 -->
     <div class="settings-card">
       <h3 class="card-title">
-        <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <Globe class="title-icon" />
         网络代理
       </h3>
       <div class="setting-row">
@@ -34,7 +34,7 @@
     <!-- 发布设置 -->
     <div class="settings-card">
       <h3 class="card-title">
-        <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+        <Pencil class="title-icon" />
         发布设置
       </h3>
       <div class="setting-row">
@@ -91,7 +91,7 @@
     <div class="settings-card">
       <div class="card-header">
         <h3 class="card-title">
-          <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>
+          <Ban class="title-icon" />
           渠道黑名单
         </h3>
         <el-button type="primary" @click="openBlacklistDialog">
@@ -128,7 +128,7 @@
     <!-- 文件存储 -->
     <div class="settings-card">
       <h3 class="card-title">
-        <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        <Folder class="title-icon" />
         文件存储
       </h3>
       <div class="setting-row">
@@ -201,7 +201,7 @@
     <!-- 缓存管理 -->
     <div class="settings-card">
       <h3 class="card-title">
-        <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        <Trash2 class="title-icon" />
         缓存管理
       </h3>
       <div class="setting-row">
@@ -261,7 +261,7 @@
     <!-- 关于系统 -->
     <div class="settings-card">
       <h3 class="card-title">
-        <svg class="title-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+        <Info class="title-icon" />
         技术栈
       </h3>
       <div class="tech-grid">
@@ -293,28 +293,6 @@
       </div>
     </div>
 
-    <!-- 反馈系统 -->
-    <div class="settings-card">
-      <h3 class="card-title">
-        <el-icon class="title-icon"><ChatDotRound /></el-icon>
-        反馈系统
-      </h3>
-      <div class="setting-row">
-        <div class="setting-info">
-          <span class="setting-label">反馈邮箱</span>
-          <span class="setting-desc">用于在「一键反馈」菜单提交反馈和投票。不填将无法使用这些功能</span>
-        </div>
-        <div class="setting-control">
-          <el-input
-            v-model="settings.feedbackEmail"
-            placeholder="your@email.com"
-            style="width: 300px"
-            clearable
-          />
-        </div>
-      </div>
-    </div>
-
     <!-- Save button -->
     <div class="save-bar">
       <button class="save-btn" :disabled="saving" @click="handleSave">
@@ -332,9 +310,10 @@
 </template>
 
 <script setup>
+import { Globe, Pencil, Ban, Folder, Trash2, Info } from '@lucide/vue'
 import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { ChatDotRound, Plus, Close, Warning } from '@element-plus/icons-vue'
+import { Plus, Close, Warning } from '@/icons'
 import { settingsApi } from '@/api/v2'
 import { platformList, getPlatformByKey } from '@/config/platforms'
 import { http } from '@/utils/request'
@@ -453,7 +432,6 @@ const settings = reactive({
     type: 'local',
     s3: { endpoint: '', access_key: '', secret_key: '', bucket: '', region: '' },
   },
-  feedbackEmail: '',
 })
 
 const s3Testing = ref(false)
@@ -510,11 +488,6 @@ const fetchSettings = async () => {
       if (res.data.storage) {
         settings.storage = { ...settings.storage, ...res.data.storage }
       }
-      if (res.data.feedbackEmail !== undefined) {
-        settings.feedbackEmail = res.data.feedbackEmail
-        // 同步到 localStorage 让非设置页也能快速判断 email 是否已配置
-        localStorage.setItem('global_user_email', settings.feedbackEmail || '')
-      }
       // 把 disabledPlatforms(JSON 字符串数组)同步到 app store
       // 注意:后端 GET 不自动反序列化此字段,前端需手动 JSON.parse
       if (res.data.disabledPlatforms !== undefined && res.data.disabledPlatforms !== null && res.data.disabledPlatforms !== '') {
@@ -549,7 +522,6 @@ const handleSave = async () => {
       accountCheckMode: settings.accountCheckMode,
       batchTaskInterval: settings.batchTaskInterval,
       storage: settings.storage,
-      feedbackEmail: settings.feedbackEmail,
     })
     if (res.code === 200) {
       // 同步到 Pinia store + localStorage(之前漏了这三项,导致开关不生效)
@@ -557,7 +529,6 @@ const handleSave = async () => {
       appStore.setAutoSaveDraft(settings.autoSaveDraft)
       appStore.setAutoSaveInterval(settings.autoSaveInterval)
       appStore.setAccountCheckMode(settings.accountCheckMode)
-      localStorage.setItem('global_user_email', settings.feedbackEmail || '')
       ElMessage.success('设置已保存')
     } else {
       ElMessage.error(res.msg || '保存失败')
@@ -638,7 +609,7 @@ onMounted(() => {
         .setting-label {
           font-size: 14px;
           color: $text-primary;
-          font-weight: 500;
+          font-weight: 600;
         }
 
         .setting-desc {
@@ -659,7 +630,7 @@ onMounted(() => {
       .cache-size {
         font-size: 12px;
         color: $text-muted;
-        font-family: 'Fira Code', monospace;
+        font-family: var(--font-family);
         white-space: nowrap;
 
         &.empty {
@@ -674,10 +645,10 @@ onMounted(() => {
         background: rgba($danger-color, 0.06);
         color: $danger-color;
         font-size: 13px;
-        font-weight: 500;
+        font-weight: 600;
         cursor: pointer;
         transition: $transition-base;
-        font-family: inherit;
+        font-family: var(--font-family);
         outline: none;
 
         &:hover:not(:disabled) {
@@ -705,7 +676,7 @@ onMounted(() => {
         padding: 4px 14px;
         border-radius: 20px;
         font-size: 12px;
-        font-weight: 500;
+        font-weight: 600;
         background: $bg-surface;
         border: 1px solid $border;
         color: $text-secondary;
@@ -833,11 +804,11 @@ onMounted(() => {
         align-items: center;
         padding: 8px 20px;
         border-radius: 8px;
-        background: $gradient-brand;
+        background: $brand-fill;
         color: #fff;
         font-size: 18px;
         font-weight: 700;
-        font-family: 'Fira Code', monospace;
+        font-family: var(--font-family);
         letter-spacing: 0.5px;
       }
 
@@ -869,7 +840,7 @@ onMounted(() => {
         .tech-version {
           font-size: 13px;
           color: $text-muted;
-          font-family: 'Fira Code', monospace;
+          font-family: var(--font-family);
         }
       }
     }
@@ -887,9 +858,9 @@ onMounted(() => {
       border: none;
       border-radius: $radius-base;
       font-size: 14px;
-      font-weight: 500;
+      font-weight: 600;
       color: #fff;
-      background: $gradient-brand;
+      background: $brand-fill;
       cursor: pointer;
       transition: opacity $transition-base;
 

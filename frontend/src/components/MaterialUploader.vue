@@ -129,7 +129,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { UploadFilled, VideoCamera, Picture, CircleCheckFilled, CircleCloseFilled, Plus } from '@element-plus/icons-vue'
+import { UploadFilled, VideoCamera, Picture, CircleCheckFilled, CircleCloseFilled, Plus } from '@/icons'
 import { ElMessage } from 'element-plus'
 import { materialsApi } from '@/api/materials'
 import { uploadApi } from '@/api/upload'
@@ -435,7 +435,7 @@ watch(visible, (v) => {
 .mud-header {
   display: flex; align-items: center; justify-content: space-between;
   &-title { display: flex; align-items: center; gap: 10px; font-size: 16px; font-weight: 600; color: $text-primary; }
-  &-dot { width: 6px; height: 6px; border-radius: 50%; background: $brand-start; box-shadow: 0 0 8px $brand-start; }
+  &-dot { width: 6px; height: 6px; border-radius: 50%; background: $brand-start; box-shadow: none; }
   &-hint { font-size: 12px; color: $text-muted; }
 }
 
@@ -484,10 +484,10 @@ watch(visible, (v) => {
 
 .mud-file-main { flex: 1; min-width: 0; }
 .mud-file-name {
-  font-size: 13px; color: $text-primary; font-weight: 500;
+  font-size: 13px; color: $text-primary; font-weight: 600;
   display: flex; align-items: baseline; gap: 8px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  .mud-file-size { font-size: 11px; color: $text-muted; font-weight: 400; }
+  .mud-file-size { font-size: 11px; color: $text-muted; font-weight: 600; }
 }
 .mud-file-status {
   display: flex; align-items: center; gap: 6px;

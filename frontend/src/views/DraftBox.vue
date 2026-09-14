@@ -229,7 +229,7 @@
 import { ref, computed, onMounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Picture, Edit, Delete, Check, Select, Promotion, Close } from '@element-plus/icons-vue'
+import { Picture, Edit, Delete, Check, Select, Promotion, Close } from '@/icons'
 import { draftApi } from '@/api/draft'
 import { imagePublishApi } from '@/api/imagePublish'
 import { getPlatformByKey } from '@/config/platforms'
@@ -531,7 +531,7 @@ async function onDialogConfirm(confirmedIds) {
   }
 
   :deep(.el-tabs__active-bar) {
-    background: $gradient-brand;
+    background: $brand-fill;
   }
 }
 
@@ -605,7 +605,7 @@ async function onDialogConfirm(confirmedIds) {
 
 .card-title {
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   color: $text-primary;
   white-space: nowrap;
   overflow: hidden;
@@ -675,7 +675,7 @@ async function onDialogConfirm(confirmedIds) {
   background: transparent;
   color: $text-secondary;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: $transition-base;
 
@@ -706,9 +706,9 @@ async function onDialogConfirm(confirmedIds) {
   transition: $transition-base;
 
   &.is-active {
-    background: linear-gradient(135deg, rgba($brand-start, 0.1), rgba($brand-end, 0.06));
+    background: #f7f9fc;
     border-color: $border-active;
-    box-shadow: 0 0 24px rgba($brand-start, 0.08);
+    box-shadow: none;
     backdrop-filter: blur(8px);
     padding: 10px 16px;
   }
@@ -751,7 +751,7 @@ async function onDialogConfirm(confirmedIds) {
   align-items: center;
   gap: 6px;
   padding: 5px 12px;
-  background: linear-gradient(135deg, rgba($brand-start, 0.18), rgba($brand-end, 0.12));
+  background: #f7f9fc;
   border: 1px solid rgba($brand-start, 0.25);
   color: lighten($brand-start, 12%);
   font-size: 13px;
@@ -784,10 +784,8 @@ async function onDialogConfirm(confirmedIds) {
 
   &.is-selected {
     border-color: rgba($brand-start, 0.5);
-    background: linear-gradient(135deg, rgba($brand-start, 0.08), rgba($brand-end, 0.04));
-    box-shadow:
-      0 0 0 1px rgba($brand-start, 0.45),
-      0 8px 24px rgba($brand-start, 0.18);
+    background: #f7f9fc;
+    box-shadow: none;
     transform: translateY(-2px);
   }
 }
@@ -826,9 +824,9 @@ async function onDialogConfirm(confirmedIds) {
   .draft-card.is-selected & {
     opacity: 1;
     transform: scale(1);
-    background: $gradient-brand;
+    background: $brand-fill;
     border-color: transparent;
-    box-shadow: 0 0 14px rgba($brand-start, 0.6);
+    box-shadow: none;
 
     .selector-icon {
       opacity: 1;

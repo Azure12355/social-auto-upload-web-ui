@@ -62,7 +62,7 @@
 
 <script setup>
 import { ref } from 'vue'
-import { Headset } from '@element-plus/icons-vue'
+import { Headset } from '@/icons'
 import { useAccountStore } from '@/stores/account'
 import { imagePublishApi } from '@/api/imagePublish'
 import { useChannelForm } from '@/composables/useChannelForm'

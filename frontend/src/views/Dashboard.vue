@@ -1,165 +1,36 @@
 <template>
-  <div class="dashboard">
-    <!-- Page title area -->
-    <h1 class="page-title">仪表盘</h1>
-    <p class="page-subtitle">数据概览与快捷操作</p>
-
-    <!-- 4 Stat cards row -->
-    <div class="stat-cards">
-      <!-- 账号总数 (purple) -->
-      <div class="stat-card stat-purple">
-        <div class="stat-top">
-          <div class="stat-icon">
-            <el-icon><User /></el-icon>
-          </div>
-          <div class="stat-info">
-            <div class="stat-value">{{ accountStats.total }}</div>
-            <div class="stat-label">账号总数</div>
-          </div>
-          <button class="batch-check-btn" @click="handleBatchCheck" :disabled="isChecking">
-            <el-icon v-if="isChecking" class="is-loading"><Loading /></el-icon>
-            <template v-else>
-              <el-icon><Refresh /></el-icon>
-              批量检查
-            </template>
-          </button>
+  <div class="dashboard" v-loading="loading">
+    <div class="dashboard-main">
+      <section class="welcome-panel">
+        <span class="workspace-avatar"><el-icon><User /></el-icon></span>
+        <div><h1>我的创作工作台</h1><p>管理内容，把每一次创作发布到更多平台</p><div class="account-summary"><span><strong>{{ accountStats.total }}</strong> 个账号</span><span><strong>{{ platformStats.total }}</strong> 个已接入平台</span><router-link to="/account-management">管理账号 <el-icon><ArrowRight /></el-icon></router-link></div></div>
+      </section>
+      <section class="panel create-panel">
+        <div class="section-heading"><h2>新的创作</h2><router-link to="/drafts">查看草稿箱 <el-icon><ArrowRight /></el-icon></router-link></div>
+        <div class="creation-actions">
+          <button @click="navigateTo('/image-publish')"><span class="creation-icon"><el-icon><Picture /></el-icon></span><span><strong>发布图文</strong><small>选择图片，记录灵感</small></span><el-icon class="action-arrow"><ArrowRight /></el-icon></button>
+          <button @click="navigateTo('/publish-center')"><span class="creation-icon"><el-icon><Upload /></el-icon></span><span><strong>发布视频</strong><small>上传视频，分享创作</small></span><el-icon class="action-arrow"><ArrowRight /></el-icon></button>
+          <button @click="navigateTo('/material-management')"><span class="creation-icon"><el-icon><Document /></el-icon></span><span><strong>上传素材</strong><small>整理图片与视频文件</small></span><el-icon class="action-arrow"><ArrowRight /></el-icon></button>
         </div>
-        <div class="stat-bottom">
-          <div class="stat-detail">
-            <span>正常: {{ accountStats.normal }}</span>
-            <span class="divider"></span>
-            <span>异常: {{ accountStats.abnormal }}</span>
-          </div>
+      </section>
+      <section class="panel overview-panel">
+        <div class="section-heading"><h2>工作台概览</h2><span class="muted">当前账号与素材数据</span></div>
+        <div class="overview-grid">
+          <div><span>账号总数</span><strong>{{ accountStats.total }}</strong><small>正常 {{ accountStats.normal }} · 异常 {{ accountStats.abnormal }}</small></div>
+          <div><span>接入平台</span><strong>{{ platformStats.total }}</strong><small>已添加账号的平台</small></div>
+          <div><span>视频素材</span><strong>{{ contentStats.videos }}</strong><small>素材库中的视频文件</small></div>
+          <div><span>图片素材</span><strong>{{ contentStats.images }}</strong><small>素材总数 {{ contentStats.total }}</small></div>
         </div>
-      </div>
-
-      <!-- 已接入平台 (blue) -->
-      <div class="stat-card stat-blue">
-        <div class="stat-top">
-          <div class="stat-icon">
-            <el-icon><Platform /></el-icon>
-          </div>
-          <div class="stat-info">
-            <div class="stat-value">{{ platformStats.total }}</div>
-            <div class="stat-label">已接入平台</div>
-          </div>
-        </div>
-        <div class="stat-bottom">
-          <!-- 参考 DraftBox.channels 跑马灯: 溢出时横向滚动 -->
-          <div class="platform-channels">
-            <div
-              class="channels-track"
-              :class="{ 'channels-marquee': platformOverflow }"
-              ref="platformTrackRef"
-            >
-              <span
-                v-for="p in sortedPlatforms"
-                :key="p.id"
-                class="channel-tag"
-                :class="{ 'is-active': p.count > 0 }"
-              >
-                <img
-                  v-if="getPlatformLogo(p.key)"
-                  :src="getPlatformLogo(p.key)"
-                  :alt="p.name"
-                  class="channel-icon"
-                />
-                <span class="channel-name">{{ p.name }}</span>
-                <span class="channel-count">{{ p.count }}</span>
-              </span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- 素材总数 (cyan) -->
-      <div class="stat-card stat-cyan">
-        <div class="stat-top">
-          <div class="stat-icon">
-            <el-icon><Document /></el-icon>
-          </div>
-          <div class="stat-info">
-            <div class="stat-value">{{ contentStats.total }}</div>
-            <div class="stat-label">素材总数</div>
-          </div>
-        </div>
-        <div class="stat-bottom">
-          <div class="stat-detail">
-            <span>视频: {{ contentStats.videos }}</span>
-            <span class="divider"></span>
-            <span>图片: {{ contentStats.images }}</span>
-            <span class="divider"></span>
-            <span>其他: {{ contentStats.others }}</span>
-          </div>
-        </div>
-      </div>
-
-      <!-- 今日发布 (green) -->
-      <div class="stat-card stat-green">
-        <div class="stat-top">
-          <div class="stat-icon">
-            <el-icon><Upload /></el-icon>
-          </div>
-          <div class="stat-info">
-            <div class="stat-value">&mdash;</div>
-            <div class="stat-label">今日发布</div>
-          </div>
-        </div>
-        <div class="stat-bottom">
-          <div class="stat-detail">
-            <span>成功率: &mdash;</span>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Quick actions row -->
-    <div class="quick-actions">
-      <div class="action-card" @click="navigateTo('/publish-center')">
-        <div class="action-icon action-icon-purple">
-          <el-icon><Upload /></el-icon>
-        </div>
-        <div class="action-title">快速发布</div>
-        <div class="action-desc">发布内容到各平台</div>
-      </div>
-      <div class="action-card" @click="navigateTo('/material-management')">
-        <div class="action-icon action-icon-blue">
-          <el-icon><Document /></el-icon>
-        </div>
-        <div class="action-title">上传素材</div>
-        <div class="action-desc">上传和管理视频素材</div>
-      </div>
-      <div class="action-card" @click="navigateTo('/settings')">
-        <div class="action-icon action-icon-cyan">
-          <el-icon><Setting /></el-icon>
-        </div>
-        <div class="action-title">系统设置</div>
-        <div class="action-desc">配置系统参数和选项</div>
-      </div>
-      <div class="action-card" @click="navigateTo('/account-management')">
-        <div class="action-icon action-icon-green">
-          <el-icon><UserFilled /></el-icon>
-        </div>
-        <div class="action-title">账号管理</div>
-        <div class="action-desc">管理所有平台账号</div>
-      </div>
-    </div>
-
-    <!-- Recent materials table -->
-    <div class="materials-card">
-      <div class="materials-header">
-        <h2>最近素材</h2>
-        <a class="view-all-link" @click="navigateTo('/material-management')">查看全部</a>
-      </div>
-
+      </section>
+      <section class="panel materials-panel">
+        <div class="section-heading"><h2>最近素材</h2><router-link to="/material-management">查看全部 <el-icon><ArrowRight /></el-icon></router-link></div>
       <el-table
         :data="recentMaterials"
         style="width: 100%"
         v-loading="loading"
-        :header-cell-style="{ background: 'transparent', borderBottom: `1px solid ${$options.borderColor}` }"
         class="materials-table"
       >
-        <el-table-column prop="original_filename" label="文件名" min-width="260">
+        <el-table-column prop="original_filename" label="文件名" min-width="180">
           <template #default="scope">
             <span class="filename-cell">{{ scope.row.original_filename }}</span>
           </template>
@@ -183,34 +54,31 @@
             </span>
           </template>
         </el-table-column>
-        <el-table-column prop="upload_time" label="上传时间" width="200">
+        <el-table-column prop="upload_time" label="上传时间" min-width="150">
           <template #default="scope">
             <span class="time-cell">{{ scope.row.upload_time }}</span>
           </template>
         </el-table-column>
       </el-table>
-
-      <div v-if="!loading && recentMaterials.length === 0" class="empty-state">
-        暂无素材数据
-      </div>
+      </section>
     </div>
+    <aside class="dashboard-aside">
+      <section class="panel account-panel"><div class="section-heading"><h2>账号状态</h2></div><p>发布前确认账号登录状态，避免上传中断。</p><div class="account-status"><span>当前异常账号</span><strong>{{ accountStats.abnormal }}</strong></div><el-button :loading="isChecking" :disabled="accountStats.total === 0" @click="handleBatchCheck">检查账号状态</el-button></section>
+      <section class="panel platform-panel"><div class="section-heading"><h2>发布平台</h2><span class="muted">{{ platformList.length }} 个平台</span></div><div class="platform-list"><router-link v-for="platform in sortedPlatforms" :key="platform.id" to="/account-management"><img v-if="getPlatformLogo(platform.key)" :src="getPlatformLogo(platform.key)" :alt="platform.name" /><span>{{ platform.name }}</span><small :class="{ connected: platform.count > 0 }">{{ platform.count > 0 ? `${platform.count} 个账号` : '未添加' }}</small></router-link></div></section>
+    </aside>
   </div>
 </template>
-
 <script setup>
-import { ref, reactive, computed, onMounted, onBeforeUnmount, nextTick } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import {
-  User, UserFilled, Platform, Document,
-  Upload, Timer, DataAnalysis, Loading, Refresh, Setting
-} from '@element-plus/icons-vue'
+import { User, Picture, Upload, Document, ArrowRight } from '@/icons'
 import { ElMessage } from 'element-plus'
 import { accountApi } from '@/api/account'
 import { materialsApi } from '@/api/materials'
 import { useAccountStore } from '@/stores/account'
 import { useAppStore } from '@/stores/app'
 import {
-  platformList, platformNameToKey, getPlatformByKey,
+  platformList, getPlatformByKey,
 } from '@/config/platforms'
 
 const router = useRouter()
@@ -276,38 +144,7 @@ const sortedPlatforms = computed(() => {
     .sort((a, b) => b.count - a.count || a.id - b.id)
 })
 
-// 平台 chip 溢出检测 — 触发跑马灯滚动
-const platformTrackRef = ref(null)
-const platformOverflow = ref(false)
-let platformResizeObserver = null
-
-function detectPlatformOverflow() {
-  const el = platformTrackRef.value
-  if (!el) return
-  // 父容器宽度 = el.parentElement.clientWidth
-  platformOverflow.value = el.scrollWidth > el.parentElement.clientWidth + 1
-}
-
-onMounted(() => {
-  fetchDashboardData()
-  nextTick(() => {
-    detectPlatformOverflow()
-    if (typeof ResizeObserver !== 'undefined' && platformTrackRef.value) {
-      platformResizeObserver = new ResizeObserver(detectPlatformOverflow)
-      platformResizeObserver.observe(platformTrackRef.value)
-      // 父容器 resize 也要监听(窗口缩放/侧栏展开)
-      const parent = platformTrackRef.value.parentElement
-      if (parent) platformResizeObserver.observe(parent)
-    }
-  })
-})
-
-onBeforeUnmount(() => {
-  if (platformResizeObserver) {
-    platformResizeObserver.disconnect()
-    platformResizeObserver = null
-  }
-})
+onMounted(() => fetchDashboardData())
 
 // 复用 platforms.js 的 getPlatformLogo (按 key 查 logo)
 function getPlatformLogo(platformKey) {
@@ -338,12 +175,6 @@ const recentMaterials = computed(() => {
 const FILE_TYPE_MAP = { video: '视频', image: '图片' }
 const getFileType = (fileType) => FILE_TYPE_MAP[fileType] || '其他'
 
-// 获取文件类型标签颜色
-const getFileTypeTag = (filename) => {
-  const type = getFileType(filename)
-  return { '视频': 'success', '图片': 'warning', '其他': 'info' }[type] || 'info'
-}
-
 // 导航到指定路由
 const navigateTo = (path) => {
   router.push(path)
@@ -373,463 +204,26 @@ const fetchDashboardData = async () => {
 }
 
 </script>
-
-<script>
-// Expose border color for template usage（用 CSS 变量，随主题切换）
-export default {
-  borderColor: 'var(--border)'
-}
-</script>
-
-<style lang="scss" scoped>
-@use '@/styles/variables.scss' as *;
-
-.dashboard {
-  // Page title area
-  padding: 0 28px;
-
-  .page-title {
-    font-size: 26px;
-    font-weight: 700;
-    color: $text-primary;
-    margin: 0;
-    letter-spacing: -0.5px;
-  }
-
-  .page-subtitle {
-    font-size: 14px;
-    color: $text-muted;
-    margin: 4px 0 24px;
-  }
-
-  // ========== Stat Cards ==========
-  .stat-cards {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    min-width: 0;
-  }
-
-  .stat-card {
-    border-radius: $radius-card;
-    padding: 20px 24px;
-    transition: $transition-base;
-    min-width: 0;        // 关键: grid cell 默认会被内容撑开
-    overflow: hidden;     // 关键: 即使子元素再宽也裁剪掉
-
-    &.stat-purple {
-      background: $stat-purple-bg;
-      border: 1px solid $stat-purple-border;
-
-      &:hover {
-        border-color: rgba($brand-start, 0.35);
-        box-shadow: 0 0 24px rgba($brand-start, 0.08);
-      }
-
-      .stat-icon {
-        background: rgba($brand-start, 0.2);
-        .el-icon { color: $brand-start; }
-      }
-    }
-
-    &.stat-blue {
-      background: $stat-blue-bg;
-      border: 1px solid $stat-blue-border;
-
-      &:hover {
-        border-color: rgba($brand-end, 0.35);
-        box-shadow: 0 0 24px rgba($brand-end, 0.08);
-      }
-
-      .stat-icon {
-        background: rgba($brand-end, 0.2);
-        .el-icon { color: $brand-end; }
-      }
-    }
-
-    &.stat-cyan {
-      background: $stat-cyan-bg;
-      border: 1px solid $stat-cyan-border;
-
-      &:hover {
-        border-color: rgba($accent-cyan, 0.35);
-        box-shadow: 0 0 24px rgba($accent-cyan, 0.08);
-      }
-
-      .stat-icon {
-        background: rgba($accent-cyan, 0.2);
-        .el-icon { color: $accent-cyan; }
-      }
-    }
-
-    &.stat-green {
-      background: $stat-green-bg;
-      border: 1px solid $stat-green-border;
-
-      &:hover {
-        border-color: rgba($accent-green, 0.35);
-        box-shadow: 0 0 24px rgba($accent-green, 0.08);
-      }
-
-      .stat-icon {
-        background: rgba($accent-green, 0.2);
-        .el-icon { color: $accent-green; }
-      }
-    }
-
-    .stat-top {
-      display: flex;
-      align-items: center;
-      margin-bottom: 16px;
-
-      .batch-check-btn {
-        margin-left: auto;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        padding: 6px 14px;
-        border: 1px solid rgba($success-color, 0.3);
-        border-radius: 8px;
-        font-size: 12px;
-        font-weight: 500;
-        cursor: pointer;
-        transition: all $transition-base;
-        background: rgba($success-color, 0.1);
-        color: $success-color;
-        white-space: nowrap;
-        flex-shrink: 0;
-
-        .el-icon {
-          font-size: 14px;
-        }
-
-        &:hover:not(:disabled) {
-          background: rgba($success-color, 0.2);
-          border-color: rgba($success-color, 0.5);
-          transform: translateY(-1px);
-        }
-
-        &:disabled {
-          opacity: 0.5;
-          cursor: not-allowed;
-        }
-
-        &.is-loading .el-icon {
-          animation: rotate 1s linear infinite;
-        }
-      }
-    }
-
-    .stat-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      background: rgba($overlay-rgb, 0.06);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-right: 16px;
-      flex-shrink: 0;
-
-      .el-icon {
-        font-size: 24px;
-      }
-    }
-
-    .stat-info {
-      .stat-value {
-        font-size: 28px;
-        font-weight: 700;
-        background: $gradient-brand;
-        -webkit-background-clip: text;
-        -webkit-text-fill-color: transparent;
-        background-clip: text;
-        line-height: 1.2;
-        letter-spacing: -0.5px;
-      }
-
-      .stat-label {
-        font-size: 13px;
-        color: $text-secondary;
-        margin-top: 2px;
-      }
-    }
-
-    .stat-bottom {
-      border-top: 1px solid rgba($overlay-rgb, 0.06);
-      padding-top: 12px;
-      min-width: 0;          // 关键: 防止 flex 子项把 grid cell 撑开
-      overflow: hidden;       // 关键: 强制裁剪, 不让任何子元素跑出 stat-card
-    }
-
-    .stat-detail {
-      display: flex;
-      align-items: center;
-      color: $text-secondary;
-      font-size: 13px;
-      gap: 8px;
-      flex-wrap: wrap;
-
-      .divider {
-        width: 1px;
-        height: 12px;
-        background: rgba($overlay-rgb, 0.1);
-      }
-    }
-
-    .platform-tags {
-      gap: 6px;
-    }
-
-    // 已接入平台 — 参考 DraftBox.channels 跑马灯布局
-    // 关键: 容器必须 max-width: 100% 约束 + track 用 flex (不是 inline-flex)
-    // 否则 inline-flex track 会按内容宽度撑开, 把 .stat-card 撑爆
-    .platform-channels {
-      overflow: hidden;
-      max-width: 100%;
-      padding: 2px 0;
-      // 进一步防御: 容器本身是 block, 继承 .stat-bottom 的 100% 宽度
-    }
-    .channels-track {
-      display: flex;
-      flex-wrap: nowrap;       // 强制单行, 不要换行
-      gap: 6px;
-      max-width: 100%;
-      min-width: 0;            // 关键: 阻止 flex 子项 min-width:auto 撑开
-      // white-space 不需要: flex-wrap: nowrap 已经保证
-    }
-    .channels-marquee {
-      animation: dashboard-marquee-scroll 12s linear infinite;
-    }
-    .channel-tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      font-size: 12px;
-      padding: 3px 9px;
-      border-radius: 999px;
-      flex-shrink: 0;
-      background: rgba($overlay-rgb, 0.06);
-      color: $text-muted;
-      border: 1px solid transparent;
-      transition: all $transition-base;
-
-      .channel-icon {
-        width: 14px;
-        height: 14px;
-        border-radius: 3px;
-        object-fit: contain;
-      }
-      .channel-name {
-        color: inherit;
-      }
-      .channel-count {
-        font-family: 'JetBrains Mono', 'Fira Code', 'Consolas', ui-monospace, monospace;
-        font-weight: 600;
-        font-size: 11px;
-        padding: 0 5px;
-        border-radius: 8px;
-        background: rgba($overlay-rgb, 0.08);
-        color: $text-secondary;
-        min-width: 18px;
-        text-align: center;
-      }
-
-      // 有账号的平台: 高亮品牌色
-      &.is-active {
-        background: rgba($brand-start, 0.1);
-        color: $text-primary;
-        border-color: rgba($brand-start, 0.25);
-
-        .channel-count {
-          background: rgba($brand-start, 0.25);
-          color: #fff;
-        }
-      }
-    }
-
-    @keyframes dashboard-marquee-scroll {
-      0% { transform: translateX(0); }
-      100% { transform: translateX(-50%); }
-    }
-  }
-
-  // ========== Quick Actions ==========
-  .quick-actions {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    margin-top: 24px;
-  }
-
-  .action-card {
-    background: $bg-elevated;
-    border: 1px solid $border;
-    border-radius: $radius-card;
-    padding: 24px;
-    cursor: pointer;
-    transition: $transition-base;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-
-    &:hover {
-      transform: translateY(-4px);
-      border-color: $border-active;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2), 0 0 0 1px rgba($brand-start, 0.15);
-    }
-
-    .action-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: 12px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 14px;
-
-      .el-icon {
-        font-size: 22px;
-        color: #fff;
-      }
-
-      &.action-icon-purple {
-        background: linear-gradient(135deg, $brand-start, $brand-end);
-      }
-
-      &.action-icon-blue {
-        background: linear-gradient(135deg, $brand-end, $accent-cyan);
-      }
-
-      &.action-icon-cyan {
-        background: linear-gradient(135deg, $accent-cyan, $accent-green);
-      }
-
-      &.action-icon-green {
-        background: linear-gradient(135deg, $accent-green, $accent-amber);
-      }
-    }
-
-    .action-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: $text-primary;
-      margin-bottom: 4px;
-    }
-
-    .action-desc {
-      font-size: 12px;
-      color: $text-muted;
-    }
-  }
-
-  // ========== Materials Table ==========
-  .materials-card {
-    background: $bg-elevated;
-    border: 1px solid $border;
-    border-radius: $radius-card;
-    padding: 24px;
-    margin-top: 24px;
-
-    .materials-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-
-      h2 {
-        font-size: 18px;
-        font-weight: 600;
-        color: $text-primary;
-        margin: 0;
-      }
-
-      .view-all-link {
-        font-size: 14px;
-        color: $brand-start;
-        cursor: pointer;
-        transition: $transition-base;
-
-        &:hover {
-          color: $brand-end;
-        }
-      }
-    }
-
-    .materials-table {
-      --el-table-bg-color: transparent;
-      --el-table-tr-bg-color: transparent;
-      --el-table-header-bg-color: transparent;
-      --el-table-row-hover-bg-color: rgba($overlay-rgb, 0.03);
-      --el-table-border-color: #{$border};
-      --el-table-text-color: #{$text-secondary};
-      --el-table-header-text-color: #{$text-muted};
-
-      :deep(.el-table__inner-wrapper) {
-        &::before {
-          display: none;
-        }
-      }
-
-      :deep(th.el-table__cell) {
-        background: transparent !important;
-        font-weight: 500;
-        font-size: 13px;
-        border-bottom: 1px solid $border;
-      }
-
-      :deep(td.el-table__cell) {
-        border-bottom: 1px solid rgba($overlay-rgb, 0.04);
-      }
-
-      :deep(.el-table__empty-block) {
-        background: transparent;
-      }
-    }
-
-    .filename-cell {
-      color: $text-primary;
-      font-weight: 500;
-    }
-
-    .size-cell {
-      color: $text-secondary;
-    }
-
-    .time-cell {
-      color: $text-secondary;
-      font-size: 13px;
-    }
-
-    .type-tag {
-      display: inline-block;
-      padding: 2px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 500;
-
-      &.type-video {
-        color: $accent-green;
-        background: rgba($accent-green, 0.12);
-      }
-
-      &.type-image {
-        color: $accent-amber;
-        background: rgba($accent-amber, 0.12);
-      }
-
-      &.type-other {
-        color: $text-muted;
-        background: rgba($overlay-rgb, 0.06);
-      }
-    }
-
-    .empty-state {
-      text-align: center;
-      color: $text-muted;
-      padding: 40px 0;
-      font-size: 14px;
-    }
-  }
-}
+<style scoped>
+.dashboard { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 22px; max-width: 1680px; margin: 0 auto; }
+.dashboard-main, .dashboard-aside { display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+.panel, .welcome-panel { background: white; border-radius: 20px; padding: 26px; }
+.welcome-panel { display: flex; align-items: center; gap: 22px; min-height: 156px; }
+.workspace-avatar { width: 72px; height: 72px; background: #eff5ff; border-radius: 24px; color: #2563eb; display: grid; place-items: center; font-size: 34px; flex-shrink: 0; }
+h1 { font-size: 22px; font-weight: 600; margin: 0 0 8px; } h2 { font-size: 17px; font-weight: 600; margin: 0; }
+p { color: var(--text-secondary); line-height: 1.7; margin: 0; }
+.account-summary { display: flex; flex-wrap: wrap; gap: 22px; margin-top: 16px; color: var(--text-secondary); font-size: 13px; }
+.account-summary strong { color: var(--text-primary); font-weight: 600; }
+a { color: #2563eb; } .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; } .section-heading a, .account-summary a { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.muted { color: var(--text-muted); font-size: 12px; }
+.creation-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.creation-actions button { border: 1px solid #eef1f5; background: #f8faff; border-radius: 12px; padding: 20px 14px; text-align: left; display: flex; align-items: center; gap: 12px; cursor: pointer; color: var(--text-primary); }
+.creation-actions button:hover { border-color: #c4d5fa; background: #eff5ff; }
+.creation-icon { display: grid; place-items: center; width: 42px; height: 46px; color: #2563eb; font-size: 26px; flex-shrink: 0; }
+.creation-actions strong { display: block; font-size: 15px; font-weight: 600; }
+.creation-actions small { display: block; margin-top: 8px; font-size: 12px; color: var(--text-secondary); line-height: 1.5; }.action-arrow { margin-left: auto; color: #9298a1; }
+.overview-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 0 12px; }.overview-grid > div { display: flex; flex-direction: column; gap: 12px; padding: 0 22px; border-right: 1px solid #edf0f3; }.overview-grid > div:first-child { padding-left: 0; }.overview-grid > div:last-child { border: 0; padding-right: 0; }.overview-grid span { color: var(--text-secondary); font-size: 13px; }.overview-grid strong { font-size: 30px; font-weight: 600; font-variant-numeric: tabular-nums; }.overview-grid small { font-size: 12px; color: var(--text-muted); }
+.account-panel p { font-size: 13px; }.account-status { display: flex; align-items: center; justify-content: space-between; margin: 22px 0; font-size: 13px; }.account-status strong { font-size: 22px; font-weight: 600; }.account-panel .el-button { width: 100%; }.platform-list { display: flex; flex-direction: column; gap: 6px; max-height: 500px; overflow: auto; }.platform-list a { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: var(--text-primary); font-size: 13px; }.platform-list img { width: 28px; height: 28px; border-radius: 8px; object-fit: contain; }.platform-list small { margin-left: auto; color: var(--text-muted); font-size: 12px; }.platform-list .connected { color: #2563eb; }.size-cell,.time-cell { font-size: 12px; color: var(--text-secondary); }.type-tag { padding: 4px 8px; background: #f2f4f7; border-radius: 5px; font-size: 12px; }
+@media(max-width: 1200px) { .dashboard { grid-template-columns: minmax(0, 1fr); }.dashboard-aside { display: grid; grid-template-columns: 1fr 1fr; }.platform-list { max-height: 260px; } }
+@media(max-width: 760px) { .creation-actions, .dashboard-aside { grid-template-columns: 1fr; }.overview-grid { grid-template-columns: 1fr 1fr; gap: 24px 0; }.overview-grid > div:nth-child(3) { padding-left: 0; }.overview-grid > div:nth-child(2) { border: 0; }.panel,.welcome-panel { padding: 20px; }.welcome-panel { align-items: flex-start; }.workspace-avatar { display: none; }.muted { display: none; } }
 </style>

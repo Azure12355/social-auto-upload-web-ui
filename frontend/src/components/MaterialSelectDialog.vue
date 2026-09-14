@@ -219,7 +219,7 @@ import {
   Grid,
   Upload,
   Monitor,
-} from '@element-plus/icons-vue'
+} from '@/icons'
 import { materialsApi } from '@/api/materials'
 import { getFileUrl } from '@/utils/storage'
 
@@ -476,8 +476,8 @@ defineExpose({ open })
   --msd-radius: 14px;
   --msd-glass: rgba($bg-elevated-rgb, 0.85);
   --msd-border: rgba($overlay-rgb, 0.08);
-  --msd-brand-1: #5b8cff;
-  --msd-brand-2: #8b5cff;
+  --msd-brand-1: #2563eb;
+  --msd-brand-2: #2563eb;
 
   .el-dialog {
     background: var(--msd-glass);
@@ -512,8 +512,8 @@ defineExpose({ open })
 
 <style scoped lang="scss">
 @use '@/styles/variables.scss' as *;
-$brand-1: #5b8cff;
-$brand-2: #8b5cff;
+$brand-1: #2563eb;
+$brand-2: #2563eb;
 $text-1: $text-primary;
 $text-2: $text-secondary;
 $text-3: $text-muted;
@@ -544,8 +544,8 @@ $bg-card-hover: rgba($overlay-rgb, 0.05);
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: linear-gradient(135deg, $brand-1, $brand-2);
-  box-shadow: 0 0 8px rgba($brand-1, 0.4);
+  background: #2563eb;
+  box-shadow: none;
 }
 
 .msd-header-stats {
@@ -590,7 +590,7 @@ $bg-card-hover: rgba($overlay-rgb, 0.05);
     &:hover { border-color: rgba($overlay-rgb, 0.16); }
     &.is-focus {
       border-color: rgba($brand-1, 0.5);
-      box-shadow: 0 0 0 3px rgba($brand-1, 0.12);
+      box-shadow: none;
     }
     .el-input__inner {
       height: 28px;
@@ -621,7 +621,7 @@ $bg-card-hover: rgba($overlay-rgb, 0.05);
   border-radius: 7px;
   color: $text-2;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
   white-space: nowrap;
@@ -630,8 +630,8 @@ $bg-card-hover: rgba($overlay-rgb, 0.05);
 
   &.active {
     color: #fff;
-    background: linear-gradient(135deg, rgba($brand-1, 0.9), rgba($brand-2, 0.9));
-    box-shadow: 0 2px 8px rgba($brand-1, 0.3);
+    background: #2563eb;
+    box-shadow: none;
   }
 }
 
@@ -674,9 +674,7 @@ $bg-card-hover: rgba($overlay-rgb, 0.05);
     border-color: rgba($brand-1, 0.4);
     background: $bg-card-hover;
     transform: translateY(-2px);
-    box-shadow:
-      0 8px 20px rgba(0, 0, 0, 0.3),
-      0 0 0 1px rgba($brand-1, 0.1);
+    box-shadow: none;
 
     .msd-card-preview img { transform: scale(1.05); }
     .msd-card-hover-info { opacity: 1; }
@@ -685,9 +683,7 @@ $bg-card-hover: rgba($overlay-rgb, 0.05);
   &.selected {
     border-color: $brand-1;
     background: rgba($brand-1, 0.06);
-    box-shadow:
-      0 0 0 2px rgba($brand-1, 0.4),
-      0 8px 24px rgba(0, 0, 0, 0.35);
+    box-shadow: none;
 
     .msd-card-name { color: $brand-1; }
   }
@@ -720,9 +716,7 @@ $bg-card-hover: rgba($overlay-rgb, 0.05);
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(circle at center, rgba($brand-1, 0.1), transparent 70%),
-    $bg-base;
+  background: #f7f9fc;
   color: $text-2;
 }
 
@@ -739,7 +733,7 @@ $bg-card-hover: rgba($overlay-rgb, 0.05);
   border-radius: 4px;
   color: #fff;
   font-size: 10px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .msd-card-storage-badge {
@@ -791,8 +785,8 @@ $bg-card-hover: rgba($overlay-rgb, 0.05);
   &:hover {
     opacity: 1;
     transform: scale(1.08);
-    background: linear-gradient(135deg, $brand-1, $brand-2);
-    box-shadow: 0 4px 18px rgba($brand-1, 0.5);
+    background: #2563eb;
+    box-shadow: none;
   }
 }
 
@@ -835,14 +829,12 @@ $bg-card-hover: rgba($overlay-rgb, 0.05);
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: linear-gradient(135deg, $brand-1, $brand-2);
+  background: #2563eb;
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow:
-    0 2px 8px rgba($brand-1, 0.5),
-    inset 0 1px 0 rgba($overlay-rgb, 0.2);
+  box-shadow: none;
   animation: msd-check-pop 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
@@ -924,7 +916,7 @@ $bg-card-hover: rgba($overlay-rgb, 0.05);
 .msd-empty-title {
   font-size: 13px;
   color: $text-1;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .msd-empty-desc {
@@ -960,7 +952,7 @@ $bg-card-hover: rgba($overlay-rgb, 0.05);
     }
 
     .el-pager li.is-active {
-      background: linear-gradient(135deg, $brand-1, $brand-2) !important;
+      background: #2563eb !important;
       color: #fff !important;
       border-color: transparent;
     }
@@ -996,7 +988,7 @@ $bg-card-hover: rgba($overlay-rgb, 0.05);
   align-items: center;
   gap: 6px;
   color: $text-1;
-  font-weight: 500;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1019,16 +1011,16 @@ $bg-card-hover: rgba($overlay-rgb, 0.05);
   flex-shrink: 0;
 
   :deep(.el-button--primary) {
-    background: linear-gradient(135deg, $brand-1, $brand-2);
+    background: #2563eb;
     border: none;
-    box-shadow: 0 2px 10px rgba($brand-1, 0.3);
+    box-shadow: none;
     &:hover {
       opacity: 0.92;
-      box-shadow: 0 4px 14px rgba($brand-1, 0.4);
+      box-shadow: none;
     }
     &.is-disabled {
       opacity: 0.4;
-      background: linear-gradient(135deg, $brand-1, $brand-2);
+      background: #2563eb;
     }
   }
 }

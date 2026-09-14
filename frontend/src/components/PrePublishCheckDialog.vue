@@ -133,7 +133,7 @@ import { ref, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import {
   Loading, Select, CircleCheckFilled, WarningFilled, RefreshRight,
-} from '@element-plus/icons-vue'
+} from '@/icons'
 import { http } from '@/utils/request'
 import { getPlatformByKey } from '@/config/platforms'
 import { useAccountStore } from '@/stores/account'
@@ -446,8 +446,8 @@ defineExpose({ open })
   }
 
   .status-pending { color: $text-muted; }
-  .status-ok { color: $success-color; font-weight: 500; }
-  .status-fail { color: #f56c6c; font-weight: 500; }
+  .status-ok { color: $success-color; font-weight: 600; }
+  .status-fail { color: #f56c6c; font-weight: 600; }
 }
 
 // ── 进度区（保留旧选择器兼容） ──
@@ -568,7 +568,7 @@ defineExpose({ open })
 
   .card-name {
     font-size: 14px;
-    font-weight: 500;
+    font-weight: 600;
     color: $text-primary;
     white-space: nowrap;
     overflow: hidden;

@@ -47,7 +47,7 @@
 <script setup>
 import { ref, watch } from 'vue'
 import { http } from '@/utils/request'
-import { Picture } from '@element-plus/icons-vue'
+import { Picture } from '@/icons'
 
 const props = defineProps({
   modelValue: { type: Boolean, required: true },

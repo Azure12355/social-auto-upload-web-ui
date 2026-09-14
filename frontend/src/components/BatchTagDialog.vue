@@ -109,7 +109,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Check, Close } from '@element-plus/icons-vue'
+import { Check, Close } from '@/icons'
 import { useAccountStore } from '@/stores/account'
 import { accountApi } from '@/api/account'
 import { getDefaultAvatar, proxyAvatar } from '@/utils/avatar'
@@ -303,7 +303,7 @@ watch(() => props.modelValue, (v) => {
     .batch-section-count {
       font-size: 12px;
       color: $brand-start;
-      font-weight: 500;
+      font-weight: 600;
       padding: 2px 8px;
       background: rgba($brand-start, 0.12);
       border-radius: 10px;
@@ -346,7 +346,7 @@ watch(() => props.modelValue, (v) => {
     &.selected {
       background: rgba($brand-start, 0.12);
       border-color: $brand-start;
-      box-shadow: 0 0 0 1px rgba($brand-start, 0.25);
+      box-shadow: none;
 
       .batch-account-name { color: $text-primary; font-weight: 600; }
     }
@@ -380,7 +380,7 @@ watch(() => props.modelValue, (v) => {
 
     .batch-account-name {
       font-size: 12px;
-      font-weight: 500;
+      font-weight: 600;
       color: $text-primary;
       white-space: nowrap;
       overflow: hidden;
@@ -423,7 +423,7 @@ watch(() => props.modelValue, (v) => {
 
     :deep(.el-input-group__append) {
       background: rgba($brand-start, 0.15);
-      .el-button { color: #c4b5fd; font-weight: 500; }
+      .el-button { color: #c4b5fd; font-weight: 600; }
     }
   }
 
@@ -445,7 +445,7 @@ watch(() => props.modelValue, (v) => {
     border: 1px solid;
     border-radius: 14px;
     font-size: 12px;
-    font-weight: 500;
+    font-weight: 600;
     cursor: pointer;
     transition: all $transition-fast;
     background: transparent;

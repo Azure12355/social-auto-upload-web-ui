@@ -225,7 +225,7 @@ import {
   Monitor,
   Select,
   Check,
-} from '@element-plus/icons-vue'
+} from '@/icons'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { materialsApi } from '@/api/materials'
 import { getFileUrl } from '@/utils/storage'
@@ -508,8 +508,8 @@ onMounted(() => {
 <style lang="scss" scoped>
 @use '@/styles/variables.scss' as *;
 
-$brand-1: #5b8cff;
-$brand-2: #8b5cff;
+$brand-1: #2563eb;
+$brand-2: #2563eb;
 $text-1: $text-primary;
 $text-2: #9ca3af;
 $text-3: #6b7280;
@@ -568,7 +568,7 @@ $danger: #ef4444;
     &:hover { border-color: rgba($overlay-rgb, 0.16); }
     &.is-focus {
       border-color: rgba($brand-1, 0.5);
-      box-shadow: 0 0 0 3px rgba($brand-1, 0.12);
+      box-shadow: none;
     }
     .el-input__inner { color: $text-1; &::placeholder { color: $text-3; } }
     .el-input__prefix .el-icon { color: $text-2; }
@@ -595,7 +595,7 @@ $danger: #ef4444;
   border-radius: 6px;
   color: $text-2;
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
   white-space: nowrap;
@@ -604,8 +604,8 @@ $danger: #ef4444;
 
   &.active {
     color: #fff;
-    background: linear-gradient(135deg, rgba($brand-1, 0.9), rgba($brand-2, 0.9));
-    box-shadow: 0 2px 8px rgba($brand-1, 0.3);
+    background: #2563eb;
+    box-shadow: none;
   }
 }
 
@@ -624,13 +624,13 @@ $danger: #ef4444;
   }
 
   .btn-upload {
-    background: linear-gradient(135deg, $brand-1, $brand-2);
+    background: #2563eb;
     border: none;
     display: flex;
     align-items: center;
     gap: 6px;
-    font-weight: 500;
-    box-shadow: 0 2px 8px rgba($brand-1, 0.3);
+    font-weight: 600;
+    box-shadow: none;
     &:hover { opacity: 0.92; }
   }
 }
@@ -667,7 +667,7 @@ $danger: #ef4444;
   &.mat-card-selectable { cursor: pointer; }
   &.mat-card-selected {
     border-color: $brand-1;
-    box-shadow: 0 0 0 2px rgba($brand-1, 0.45);
+    box-shadow: none;
   }
 }
 
@@ -723,8 +723,7 @@ $danger: #ef4444;
   position: relative;
   aspect-ratio: 1;
   overflow: hidden;
-  background:
-    linear-gradient(135deg, rgba($overlay-rgb, 0.02), rgba(0, 0, 0, 0.1));
+  background: #f7f9fc;
 
   img {
     width: 100%;
@@ -741,9 +740,7 @@ $danger: #ef4444;
   display: flex;
   align-items: center;
   justify-content: center;
-  background:
-    radial-gradient(circle at center, rgba($brand-1, 0.1), transparent 70%),
-    rgba(0, 0, 0, 0.2);
+  background: #f7f9fc;
   color: $text-2;
 }
 
@@ -760,7 +757,7 @@ $danger: #ef4444;
   border-radius: 4px;
   color: #fff;
   font-size: 10px;
-  font-weight: 500;
+  font-weight: 600;
   z-index: 2;
 }
 
@@ -817,7 +814,7 @@ $danger: #ef4444;
   &:hover {
     opacity: 1;
     transform: scale(1.08);
-    background: linear-gradient(135deg, $brand-1, $brand-2);
+    background: #2563eb;
   }
 }
 
@@ -857,7 +854,7 @@ $danger: #ef4444;
   background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.65));
   color: #fff;
   font-size: 10px;
-  font-weight: 500;
+  font-weight: 600;
   pointer-events: none;
   z-index: 1;
 }
@@ -869,7 +866,7 @@ $danger: #ef4444;
 .mat-card-name {
   font-size: 12px;
   color: $text-1;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -904,7 +901,7 @@ $danger: #ef4444;
 }
 
 .empty-icon { color: $text-3; opacity: 0.5; margin-bottom: 6px; }
-.empty-title { font-size: 14px; color: $text-1; font-weight: 500; }
+.empty-title { font-size: 14px; color: $text-1; font-weight: 600; }
 .empty-desc { font-size: 12px; color: $text-3; }
 
 // ========== Pagination ==========
@@ -930,7 +927,7 @@ $danger: #ef4444;
       &:hover { color: $brand-1 !important; }
     }
     .el-pager li.is-active {
-      background: linear-gradient(135deg, $brand-1, $brand-2) !important;
+      background: #2563eb !important;
       color: #fff !important;
     }
   }
@@ -979,7 +976,7 @@ $danger: #ef4444;
   font-size: 12px;
   padding-top: 6px;
 
-  .preview-name { color: $text-primary; font-weight: 500; }
+  .preview-name { color: $text-primary; font-weight: 600; }
   .preview-size, .preview-time { color: $text-muted; font-variant-numeric: tabular-nums; }
 }
 </style>
