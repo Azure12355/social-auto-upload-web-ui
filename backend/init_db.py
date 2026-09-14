@@ -21,6 +21,11 @@ def init_database():
     conn = sqlite3.connect(str(DB_PATH))
     cursor = conn.cursor()
 
+    cursor.execute("""CREATE TABLE IF NOT EXISTS account_snapshots (
+        account_id INTEGER PRIMARY KEY,
+        data TEXT NOT NULL DEFAULT '{}'
+    )""")
+
     # 原始表
     cursor.execute("""
     CREATE TABLE IF NOT EXISTS user_info (

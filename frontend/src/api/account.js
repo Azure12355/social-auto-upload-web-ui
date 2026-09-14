@@ -28,8 +28,8 @@ export const accountApi = {
   },
 
   // 同步账号资料（头像+昵称）
-  syncProfile(id) {
-    return http.post('/syncProfile', { id })
+  syncProfile(id, force = true) {
+    return http.post('/syncProfile', { id, force })
   },
 
   // ── 标签管理 ──

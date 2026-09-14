@@ -18,6 +18,8 @@ from queue import Queue
 from util._logger import bind_account_name, get_channel_logger
 
 from conf import BASE_DIR
+from .profile_data import HOME, collect_profile_data
+from services.account_snapshot import save_snapshot
 
 from .._browser import create_browser_sync, create_context_sync
 from .._utils import (
@@ -32,24 +34,6 @@ from ..base_platform import BasePlatform
 
 logger = get_channel_logger("douyin")
 
-
-def _parse_count_text(num_str: str) -> int:
-    """解析平台数字文本: '120' -> 120, '1.2万' -> 12000, '3亿' -> 300000000。
-
-    大号数据平台会缩写为"万/亿"后缀，直接 int() 会失败归零。
-    """
-    s = str(num_str or '').replace(',', '').replace(' ', '').strip()
-    if not s:
-        return 0
-    mult = 1
-    if s.endswith('亿'):
-        mult, s = 100000000, s[:-1]
-    elif s.endswith('万'):
-        mult, s = 10000, s[:-1]
-    try:
-        return int(float(s) * mult)
-    except (ValueError, TypeError):
-        return 0
 
 DOUYIN_PUBLISH_STRATEGY_IMMEDIATE = "immediate"
 DOUYIN_PUBLISH_STRATEGY_SCHEDULED = "scheduled"
@@ -209,140 +193,37 @@ class DouyinPlatform(BasePlatform):
     # ------------------------------------------------------------------
 
     async def sync_profile(self, cookie_file: str) -> dict:
-        """同步抖音昵称、头像、运营数据(stats)。
-
-        创作中心首页 (creator.douyin.com/) 同一个容器里有
-        头像 / 昵称 / 3 项 stats(关注/粉丝/获赞)。
-        抖音 CSS-in-JS class 名带 hash 后缀,易变,
-        用 .statics-item-MDWoNA 容器 + 文本节点(关注/粉丝/获赞)定位。
-        """
+        """同步账号身份、简介和近 7/30 日核心统计。"""
         cookie_path = str(Path(BASE_DIR / "cookiesFile" / cookie_file))
         browser = await self.create_browser(headless=True)
         try:
             context = await self.create_context(browser, storage_state=cookie_path)
             try:
                 page = await context.new_page()
-                try:
-                    await page.goto(
-                        "https://creator.douyin.com/",
-                        wait_until="domcontentloaded",
-                        timeout=30000,
-                    )
-                except Exception:
-                    pass
-                # 等用户卡片渲染(短超时)
-                try:
-                    await page.wait_for_selector(
-                        "[class*='statics-'], [class*='statics-item-']",
-                        timeout=8000,
-                    )
-                except Exception:
-                    logger.info("[douyin stats] 等待 statics 超时")
-
+                await page.goto(HOME, wait_until="domcontentloaded", timeout=30000)
                 name, avatar = await scrape_user_profile(page)
-
-                # 抓 3 项 stats(关注/粉丝/获赞),用文本节点匹配而非 id/class hash
-                result = await page.evaluate(
-                    '''() => {
-                        const out = [];
-                        document.querySelectorAll('[class*="statics-item-"]').forEach(item => {
-                            // 数字 span 文本为纯数字(可含千分位/万/亿),箭头图标 span 文本为空会被跳过
-                            const numEl = Array.from(item.querySelectorAll('span')).find(s => {
-                                const t = (s.textContent || '').trim();
-                                return t && /^[\\d,.\\s]+[万亿]?$/.test(t);
-                            });
-                            if (!numEl) return;
-                            const num = (numEl.textContent || '').trim();
-                            // textContent 是 label + 数字拼接,识别 label
-                            const full = (item.textContent || '').trim();
-                            let label = '';
-                            if (full.startsWith('关注')) label = '关注';
-                            else if (full.startsWith('粉丝')) label = '粉丝';
-                            else if (full.startsWith('获赞')) label = '获赞';
-                            if (label && num) {
-                                out.push({label, num});
-                            }
-                        });
-                        return out;
-                    }'''
-                )
-
-                label_map = {
-                    "关注": ("follow", 1, "关注"),
-                    "粉丝": ("user",   2, "粉丝"),
-                    "获赞": ("like",   3, "获赞"),
-                }
-                stats = []
-                for item in (result or []):
-                    lbl = item.get('label', '')
-                    num_str = str(item.get('num', '0'))
-                    if lbl in label_map:
-                        icon, sort_no, std_name = label_map[lbl]
-                        count = _parse_count_text(num_str)
-                        stats.append({"ICON": icon, "COUNT": count, "NAME": std_name, "SORT": sort_no})
-
-                if not name and not avatar and not stats:
-                    logger.info(f"[douyin] sync_profile 抓取为空,url={page.url}")
-
-                return {"name": name, "avatar": avatar, "stats": stats}
+                data = await collect_profile_data(page)
+                return {"name": name, "avatar": avatar, **data}
             finally:
                 await context.close()
         finally:
             await browser.close()
 
     async def _login_stats_fn(self, page, account_id) -> list:
-        """登录成功后的 stats 抓取入口(供 save_login_result 调用)。
-
-        与 sync_profile 内部共用同一份 evaluate 抓取逻辑。
-        """
         try:
-            await page.wait_for_selector(
-                "[class*='statics-item-']",
-                timeout=8000,
-            )
+            if '/creator-micro/home' not in page.url:
+                await page.goto(HOME, wait_until="domcontentloaded", timeout=30000)
+            data = await asyncio.wait_for(collect_profile_data(page), timeout=85)
+            save_snapshot(account_id, data)
+            return data['stats']
         except Exception:
-            logger.info("[douyin login] 等待 statics 超时")
-
-        result = await page.evaluate(
-            '''() => {
-                const out = [];
-                document.querySelectorAll('[class*="statics-item-"]').forEach(item => {
-                    // 数字 span 文本为纯数字(可含千分位/万/亿),箭头图标 span 文本为空会被跳过
-                    const numEl = Array.from(item.querySelectorAll('span')).find(s => {
-                        const t = (s.textContent || '').trim();
-                        return t && /^[\\d,.\\s]+[万亿]?$/.test(t);
-                    });
-                    if (!numEl) return;
-                    const num = (numEl.textContent || '').trim();
-                    const full = (item.textContent || '').trim();
-                    let label = '';
-                    if (full.startsWith('关注')) label = '关注';
-                    else if (full.startsWith('粉丝')) label = '粉丝';
-                    else if (full.startsWith('获赞')) label = '获赞';
-                    if (label && num) out.push({label, num});
-                });
-                return out;
-            }'''
-        )
-
-        label_map = {
-            "关注": ("follow", 1, "关注"),
-            "粉丝": ("user",   2, "粉丝"),
-            "获赞": ("like",   3, "获赞"),
-        }
-        stats = []
-        for item in (result or []):
-            lbl = item.get('label', '')
-            num_str = str(item.get('num', '0'))
-            if lbl in label_map:
-                icon, sort_no, std_name = label_map[lbl]
-                count = _parse_count_text(num_str)
-                stats.append({"ICON": icon, "COUNT": count, "NAME": std_name, "SORT": sort_no})
-        return stats
-
-    # ------------------------------------------------------------------
-    # open_creator_center — visible browser window (sync CloakBrowser)
-    # ------------------------------------------------------------------
+            logger.info("[douyin login] 扩展资料未完整取得，可在首页重新同步")
+            return []
+        finally:
+            try:
+                await page.goto(HOME, wait_until="domcontentloaded", timeout=15000)
+            except Exception:
+                pass
 
     async def open_creator_center(self, cookie_file: str) -> None:
         """Open the Douyin creator centre in a visible browser window.

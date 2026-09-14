@@ -20,6 +20,7 @@ export const useAccountStore = defineStore('account', () => {
         stats = rawStats
       }
       return {
+        ...(item[11] || {}),
         id: item[0],
         type: item[1],
         filePath: item[2],
@@ -31,9 +32,12 @@ export const useAccountStore = defineStore('account', () => {
         likes: item[7] || 0,
         follows: item[8] || 0,
         stats,
-        tags: item[10] || item[item.length - 1] || []
+        tags: item[10] || [],
+        snapshotSupported: item.length > 11
       }
     })
+    // Loading an account list shows cache immediately; collectors run sequentially.
+    refreshStaleProfiles()
   }
   
   // 添加账号
@@ -59,6 +63,47 @@ export const useAccountStore = defineStore('account', () => {
     return accounts.value.filter(acc => acc.platform === platform)
   }
 
+  const syncingIds = ref(new Set())
+  const syncErrors = ref({})
+  const attempts = new Map()
+  let refreshing = false
+
+  const syncAccount = async (id, force = true) => {
+    if (syncingIds.value.has(id)) return
+    syncingIds.value.add(id)
+    attempts.set(id, Date.now())
+    syncErrors.value[id] = ''
+    try {
+      const res = await accountApi.syncProfile(id, force)
+      if (res.busy) {
+        syncErrors.value[id] = res.msg
+        return res
+      }
+      if (res.data) updateAccount(id, res.data)
+      if (res.cached && !res.data?.syncedAt) syncErrors.value[id] = '暂未取得数据，请稍后再试'
+      return res
+    } catch (error) {
+      syncErrors.value[id] = '同步失败，已保留上次数据；请检查登录状态后重试'
+      throw error
+    } finally {
+      syncingIds.value.delete(id)
+    }
+  }
+
+  const refreshStaleProfiles = async () => {
+    if (refreshing) return
+    refreshing = true
+    try {
+      for (const account of accounts.value) {
+        // Core profile collection supports Xiaohongshu and Douyin.
+        if (![1, 3].includes(Number(account.type)) || account.status !== '正常' || !account.snapshotSupported) continue
+        const last = Math.max(Date.parse(account.syncedAt || '') || 0, attempts.get(account.id) || 0)
+        if (Date.now() - last < 300000) continue
+        try { await syncAccount(account.id, false) } catch { /* shown beside cached data */ }
+      }
+    } finally { refreshing = false }
+  }
+
   const allTags = ref([])
 
   const loadTags = async () => {
@@ -74,6 +119,9 @@ export const useAccountStore = defineStore('account', () => {
   
   return {
     accounts,
+    syncingIds,
+    syncErrors,
+    syncAccount,
     setAccounts,
     addAccount,
     updateAccount,

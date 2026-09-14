@@ -9,6 +9,8 @@ from pathlib import Path
 from queue import Queue
 
 from conf import BASE_DIR
+from .profile_data import collect_profile_data
+from services.account_snapshot import save_snapshot
 
 from .._browser import close_browser, create_browser_sync, create_context_sync
 from .._utils import (
@@ -223,7 +225,8 @@ class XiaohongshuPlatform(BasePlatform):
                 await page.goto(url, wait_until="domcontentloaded", timeout=30000)
                 name, avatar = await scrape_user_profile(page)
                 stats = await _scrape_xhs_stats(page)
-                return {"name": name, "avatar": avatar, "stats": stats}
+                data = await collect_profile_data(page, stats)
+                return {"name": name, "avatar": avatar, **data}
             except Exception as e:
                 logger.info(f"[xhs] sync profile failed: {e}")
                 return {"name": "", "avatar": "", "stats": []}
@@ -262,7 +265,14 @@ class XiaohongshuPlatform(BasePlatform):
             # 不要再 goto：强制跳 creator 根路径会触发「首页→登录页→首页」的
             # 二次重定向，用户会看到登录成功后又闪一次登录页。直接在当前页抓，
             # .numerical 渲染由 _scrape_xhs_stats 内部 wait_for_selector 兜底。
-            return await _scrape_xhs_stats(page)
+            stats = await _scrape_xhs_stats(page)
+            try:
+                data = await collect_profile_data(page, stats)
+                save_snapshot(account_id, data)
+                return data['stats']
+            except Exception:
+                logger.info("[xhs login] 扩展资料暂未取得，保留基础统计")
+                return stats
         except Exception as exc:
             logger.info(f"[xhs login] _login_stats_fn 抓取失败: {exc}")
             return []

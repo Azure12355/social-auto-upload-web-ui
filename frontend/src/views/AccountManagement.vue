@@ -1024,21 +1024,9 @@ const handleSyncProfile = async (row) => {
     if (syncingIds.has(row.id)) return
     syncingIds.add(row.id)
     try {
-      const res = await accountApi.syncProfile(row.id)
-      if (res.code === 200 && res.data) {
-        // 新接口返回 {name, avatar, stats: [{ICON, COUNT, NAME, SORT}, ...]}
-        // 旧平台 stats 为 [] 时保留原值;新平台返回新数组时覆盖
-        const newStats = Array.isArray(res.data.stats) ? res.data.stats : null
-        accountStore.updateAccount(row.id, {
-          id: row.id,
-          name: res.data.name || row.name,
-          avatar: res.data.avatar || row.avatar,
-          stats: newStats !== null ? newStats : (row.stats || []),
-        })
-        ElMessage.success('资料同步成功')
-      } else {
-        ElMessage.error(res.msg || '同步失败')
-      }
+      const res = await accountStore.syncAccount(row.id)
+      if (res && !res.busy) ElMessage.success(res.cached ? '已是最近同步的数据' : '资料同步完成')
+
     } catch (error) {
       console.error('同步资料失败:', error)
       ElMessage.error('同步资料失败')
@@ -1445,7 +1433,7 @@ const submitAccountForm = () => {
 
   // Account card
   .account-card {
-    background: $bg-surface;
+    background: $bg-elevated;
     border: 1px solid $border;
     border-radius: 16px;
     padding: 20px;

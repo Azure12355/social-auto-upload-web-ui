@@ -62,6 +62,7 @@ logger.info(f"[Startup] Script: {__file__}")
 logger.info(f"[Startup] SAU_PORT={os.environ.get('SAU_PORT')}, SAU_DATA_DIR={os.environ.get('SAU_DATA_DIR')}")
 from impl.registry import get_platform
 from services import publish_executor as _publish_exec
+from services.account_snapshot import read_snapshot, save_snapshot
 
 app = Flask(__name__)
 CORS(app)
@@ -182,13 +183,9 @@ def custom_static(filename):
 
 
 @app.route('/favicon.ico')
+@app.route('/brand-mark.svg')
 def favicon():
-    return send_from_directory(str(FRONTEND_DIR), 'favicon.ico')
-
-
-@app.route('/vite.svg')
-def vite_svg():
-    return send_from_directory(str(FRONTEND_DIR), 'vite.svg')
+    return send_from_directory(str(FRONTEND_DIR / 'public'), 'brand-mark.svg', mimetype='image/svg+xml')
 
 
 # ── Helper ──────────────────────────────────────────────────
@@ -276,6 +273,7 @@ def getAccounts():
                     WHERE at.account_id = ?
                 ''', (row[0],)).fetchall()
                 row.append([dict(t) for t in tags])
+                row.append(read_snapshot(row[0], conn))
 
         return jsonify({"code": 200, "msg": None, "data": rows_list}), 200
     except Exception as e:
@@ -313,6 +311,7 @@ def getValidAccounts():
                     WHERE at.account_id = ?
                 ''', (row[0],)).fetchall()
                 row.append([dict(t) for t in tags])
+                row.append(read_snapshot(row[0], conn))
 
         return jsonify({"code": 200, "msg": None, "data": rows_list}), 200
     except Exception as e:
@@ -345,6 +344,7 @@ def delete_account():
                     except Exception as e:
                         logger.info(f"[WARN] 删除Cookie文件失败: {e}")
 
+            cursor.execute("DELETE FROM account_snapshots WHERE account_id = ?", (account_id,))
             cursor.execute("DELETE FROM user_info WHERE id = ?", (account_id,))
             conn.commit()
 
@@ -555,54 +555,44 @@ def check_account():
     return jsonify({"code": 200, "msg": msg, "data": {"id": record['id'], "status": new_status, "valid": valid}})
 
 
+_profile_sync_lock = threading.Lock()
+_profile_attempts = {}
+
 @app.route('/syncProfile', methods=['POST'])
 def sync_profile():
-    account_id = request.json.get('id')
-    if not account_id:
-        return jsonify({"code": 400, "msg": "缺少账号ID", "data": None}), 400
-
-    record = _get_account_record(account_id)
+    payload = request.get_json(silent=True) or {}
+    account_id = payload.get('id')
+    record = _get_account_record(account_id) if account_id else None
     if not record:
-        return jsonify({"code": 404, "msg": "账号不存在", "data": None}), 404
-
+        return jsonify({"code": 404, "msg": "账号不存在"}), 404
     platform = get_platform(record['type'])
     if not platform:
-        return jsonify({"code": 400, "msg": "不支持的平台类型", "data": None}), 400
-
-    # sync_profile 新约定:返回 dict{name, avatar, stats}
-    # 兼容旧实现:返回 2 元组 (name, avatar) 时 stats 为 []
-    result = asyncio.run(platform.sync_profile(record['filePath']))
-    if isinstance(result, dict):
-        name = result.get('name', '') or ''
-        avatar = result.get('avatar', '') or ''
-        stats = result.get('stats', []) or []
-        if not isinstance(stats, list):
-            stats = []
-    elif isinstance(result, tuple):
-        name = result[0] if len(result) > 0 else ''
-        avatar = result[1] if len(result) > 1 else ''
-        stats = []
-    else:
-        name, avatar, stats = '', '', []
-
-    if name or avatar:
-        stats_json = json.dumps(stats, ensure_ascii=False)
-        with sqlite3.connect(str(DB_PATH)) as conn:
-            if name:
-                conn.execute(
-                    'UPDATE user_info SET userName = ?, avatar = ?, stats = ? WHERE id = ?',
-                    (name, avatar, stats_json, account_id),
-                )
-            else:
-                conn.execute(
-                    'UPDATE user_info SET avatar = ?, stats = ? WHERE id = ?',
-                    (avatar, stats_json, account_id),
-                )
-
-    return jsonify({
-        "code": 200, "msg": "同步成功",
-        "data": {"name": name, "avatar": avatar, "stats": stats},
-    })
+        return jsonify({"code": 400, "msg": "不支持的平台类型"}), 400
+    account_id = record['id']
+    # One collector at a time prevents multiple page refreshes opening many browsers.
+    if not _profile_sync_lock.acquire(blocking=False):
+        return jsonify({"code": 200, "msg": "已有同步任务进行中，请稍后更新", "data": read_snapshot(account_id), "busy": True})
+    try:
+        cached = read_snapshot(account_id)
+        now = time.time()
+        last_attempt = _profile_attempts.get(account_id, 0)
+        last_success = datetime.fromisoformat(cached['syncedAt']).timestamp() if cached.get('syncedAt') else 0
+        minimum = 30 if payload.get('force') else 300
+        if now - max(last_attempt, last_success) < minimum:
+            return jsonify({"code": 200, "msg": "使用最近同步数据", "data": cached, "cached": True})
+        _profile_attempts[account_id] = now
+        try:
+            result = asyncio.run(asyncio.wait_for(platform.sync_profile(record['filePath']), timeout=90))
+            if isinstance(result, tuple):
+                result = dict(zip(('name', 'avatar'), result))
+            if not isinstance(result, dict) or not any(result.get(k) for k in ('name', 'avatar', 'platformAccountId', 'stats')):
+                raise ValueError("未能读取账号资料，请检查登录状态后重试")
+            data = save_snapshot(account_id, result)
+            return jsonify({"code": 200, "msg": "同步完成", "data": data})
+        except Exception:
+            return jsonify({"code": 502, "msg": "同步未完成，已保留上次数据。请确认账号登录有效后重试。"}), 502
+    finally:
+        _profile_sync_lock.release()
 
 
 @app.route('/api/image-proxy')
