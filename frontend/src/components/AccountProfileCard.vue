@@ -44,7 +44,7 @@
       </div>
     </div>
   </section>
-  <slot name="creation" />
+  <slot name="creation" :account="currentAccount" />
   </div>
   <section v-if="currentAccount && [1, 3, 4, 5].includes(Number(currentAccount.type))" class="analytics-panel">
     <div class="analytics-heading">

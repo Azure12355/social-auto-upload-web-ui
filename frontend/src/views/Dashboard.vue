@@ -3,12 +3,12 @@
     <WorkspaceOverview :accounts="accountStore.accounts" />
     <div class="dashboard-main">
       <AccountProfileCard :accounts="accountStore.accounts">
-        <template #creation>
+        <template #creation="{ account }">
           <section class="panel create-panel">
             <div class="section-heading"><h2>新的创作</h2><router-link to="/drafts" aria-label="查看草稿箱">草稿箱 <el-icon><ArrowRight /></el-icon></router-link></div>
             <div class="creation-actions">
               <router-link class="creation-card creation-card-image" to="/image-publish"><img src="/creation/image-note.png" alt="" /><span><strong>发布图文</strong><small>png、jpg、jpeg</small></span></router-link>
-              <router-link class="creation-card creation-card-video" to="/publish-center"><img src="/creation/video-note.png" alt="" /><span><strong>发布视频</strong><small>支持 mp4、mov</small></span></router-link>
+              <router-link class="creation-card creation-card-video" :to="{ path: '/publish-center', query: { platform: account?.platform === '抖音' ? 'douyin' : account?.platform === '小红书' ? 'xiaohongshu' : undefined, account: account?.id, mode: account && !['抖音', '小红书'].includes(account.platform) ? 'multi' : undefined } }"><img src="/creation/video-note.png" alt="" /><span><strong>发布视频</strong><small>支持 mp4、mov</small></span></router-link>
               <router-link class="creation-card creation-card-live" to="/material-management"><img src="/creation/live.png" alt="" /><span><strong>上传素材</strong><small>图片与视频</small></span></router-link>
             </div>
           </section>

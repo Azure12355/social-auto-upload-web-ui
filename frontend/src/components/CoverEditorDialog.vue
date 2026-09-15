@@ -114,10 +114,11 @@ const emit = defineEmits(['coverSaved'])
 const visible = ref(false)
 // 当前编辑方向（由 open(orientation) 同步设置，不依赖 props 异步更新，避免切换横竖版时 ratio 错乱）
 const activeOrientation = ref('landscape')
+const singleRatio = ref(null)
 
 // 根据方向决定两个尺寸 tab
 const ratioTabs = computed(() =>
-  activeOrientation.value === 'portrait' ? ['3:4', '9:16'] : ['4:3', '16:9']
+  singleRatio.value ? [singleRatio.value] : activeOrientation.value === 'portrait' ? ['3:4', '9:16'] : ['4:3', '16:9']
 )
 // 主尺寸对应的 ratio（第一个 tab）
 const primaryRatio = computed(() => ratioTabs.value[0])
@@ -178,14 +179,15 @@ const canvasStyle = computed(() => {
   }
 })
 
-function open(orientation) {
+function open(orientation, ratio, single = false) {
+  singleRatio.value = single && ['4:3', '3:4', '16:9', '2.35:1'].includes(ratio) ? ratio : null
   activeOrientation.value = orientation || 'landscape'
   // 重置：每个 ratio 一个独立面板
   Object.keys(panels).forEach((k) => delete panels[k])
   ratioTabs.value.forEach((r) => {
     panels[r] = { imageSrc: '', img: null, zoom: 1, offset: { x: 0, y: 0 }, displayScale: 1, cropRect: { x: 0, y: 0, w: 0, h: 0 } }
   })
-  activeTab.value = primaryRatio.value
+  activeTab.value = ratioTabs.value.includes(ratio) ? ratio : primaryRatio.value
   visible.value = true
   loadFrames()
   // 等 canvas 挂载后，为已有 cover 的面板加载图片

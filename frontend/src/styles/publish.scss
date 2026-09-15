@@ -1,0 +1,114 @@
+// Shared visual contract for platform-specific video and image publishers.
+:root {
+  --publish-primary: #2563eb;
+  --publish-primary-hover: #1d4ed8;
+  --publish-primary-soft: #eff5ff;
+  --publish-primary-muted: #93b2f5;
+  --publish-focus: #93b2f5;
+  --publish-fill: #f5f6f8;
+  --publish-surface: #ffffff;
+  --publish-border: #e5e7eb;
+  --publish-card-radius: 16px;
+  --publish-control-radius: 10px;
+}
+
+:is(.publish-center, .image-publish) {
+  --el-color-primary: var(--publish-primary);
+  --el-color-primary-dark-2: var(--publish-primary-hover);
+  --el-color-primary-light-3: #5b87ee;
+  --el-color-primary-light-5: #93b2f5;
+  --el-color-primary-light-7: #c4d5fa;
+  --el-color-primary-light-8: #e0eaff;
+  --el-color-primary-light-9: var(--publish-primary-soft);
+  --el-border-radius-base: var(--publish-control-radius);
+  --el-border-color: var(--publish-border);
+  --el-fill-color-light: var(--publish-fill);
+
+  :is(.el-input__wrapper, .el-select__wrapper, .el-textarea__inner) {
+    background: var(--publish-fill);
+    border-radius: var(--publish-control-radius);
+    box-shadow: 0 0 0 1px var(--publish-border) inset;
+    transition: box-shadow .18s ease, background .18s ease;
+  }
+  :is(.el-input__wrapper.is-focus, .el-select__wrapper.is-focused, .el-textarea__inner:focus) {
+    background: var(--publish-surface);
+    box-shadow: 0 0 0 1px var(--publish-focus) inset, 0 0 0 3px #2563eb0a;
+  }
+  .el-button {
+    border-radius: var(--publish-control-radius);
+  }
+  .el-button--primary {
+    --el-button-bg-color: var(--publish-primary);
+    --el-button-border-color: var(--publish-primary);
+    --el-button-hover-bg-color: var(--publish-primary-hover);
+    --el-button-hover-border-color: var(--publish-primary-hover);
+    --el-button-active-bg-color: #1e40af;
+    --el-button-active-border-color: #1e40af;
+    --el-button-disabled-bg-color: #a5bdf5;
+    --el-button-disabled-border-color: #a5bdf5;
+  }
+  // Legacy channel panels use inline brand tints; neutralize form surfaces only.
+  .setting-card {
+    background: var(--publish-fill) !important;
+    border-color: var(--publish-border) !important;
+    border-radius: var(--publish-control-radius);
+  }
+  .setting-card .setting-label {
+    color: #374151 !important;
+  }
+  .section-bar .bar {
+    background: var(--publish-primary) !important;
+  }
+  .radio-text.on {
+    color: var(--publish-primary) !important;
+    border-color: var(--publish-focus) !important;
+    background: var(--publish-primary-soft) !important;
+  }
+  :is(.header-btn--primary, .publish-btn) {
+    background: var(--publish-primary);
+    border-color: var(--publish-primary);
+    color: #fff;
+  }
+}
+
+// Platform layouts stay independent; common interaction states stay identical.
+:is(.publish-template, .douyin-publish) {
+  :is(.accent-button, .primary) {
+    background: var(--publish-primary);
+    border-radius: var(--publish-control-radius);
+    color: white;
+    min-height: 42px;
+  }
+  :is(.accent-button, .primary):not(:disabled):hover {
+    background: var(--publish-primary-hover);
+    filter: none;
+  }
+  :is(.accent-button, .primary):not(:disabled):active {
+    background: #1e40af;
+  }
+  :is(.upload-drop, .drop-zone) {
+    background: var(--publish-fill);
+    border-radius: var(--publish-card-radius);
+  }
+  :is(.upload-drop, .drop-zone).dragging {
+    background: var(--publish-primary-soft);
+    border-color: var(--publish-focus);
+  }
+  :is(.template-nav nav .active, nav b) {
+    color: var(--publish-primary);
+  }
+  :is(.editor-section, .panel) {
+    border: 1px solid #f0f1f4;
+    border-radius: var(--publish-card-radius);
+  }
+  :is(.note-editor, .description):focus-within {
+    box-shadow: 0 0 0 1px var(--publish-focus), 0 0 0 3px #2563eb0a;
+  }
+  :is(.preview-tabs button.active, .library-button, .library) {
+    color: var(--publish-primary);
+  }
+  button:focus-visible, a:focus-visible {
+    outline: 2px solid var(--publish-focus);
+    outline-offset: 3px;
+  }
+}

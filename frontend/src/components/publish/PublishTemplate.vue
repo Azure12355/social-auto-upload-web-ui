@@ -4,10 +4,8 @@
       <nav aria-label="创作类型">
         <span class="active">上传视频</span>
         <router-link to="/image-publish">上传图文</router-link>
-        <button disabled title="暂未接入">写长文</button>
-        <button disabled title="暂未接入">发播客</button>
       </nav>
-      <div class="nav-tools"><button @click="$emit('advanced')">多平台发布</button><router-link to="/drafts"><Archive :size="18" />草稿箱</router-link></div>
+      <div class="nav-tools"><span class="platform-exclusive"><img v-if="platformLogo" :src="platformLogo" alt="" />{{ platformName }}专属发布</span><button @click="$emit('advanced')">多平台发布</button><router-link to="/drafts"><Archive :size="18" />草稿箱</router-link></div>
     </header>
 
     <section v-if="!video && !upload" class="upload-stage">
@@ -29,16 +27,16 @@
         </section>
 
         <section class="editor-section">
-          <header><h2>设置封面</h2><button disabled title="暂未接入">PK 封面 <span class="mock-switch" /></button></header>
-          <p class="section-description">默认截取视频画面作为封面，也可以上传图片或选择视频帧</p>
+          <header><h2>设置封面</h2><slot name="cover-ratios" /></header>
+          <p class="section-description">选择适合的封面比例，点击下方卡片裁剪或上传图片</p>
           <slot name="cover" />
         </section>
 
         <section class="editor-section note-editor">
-          <div class="note-title-row"><input v-model="form.title" aria-label="笔记标题" class="title-input" placeholder="填写标题会有更多赞哦" maxlength="20" /><button disabled title="智能标题暂未接入">智能标题⌄</button></div>
-          <textarea ref="descriptionInput" v-model="form.description" aria-label="笔记正文" placeholder="输入正文描述，真诚有价值的分享予人温暖" maxlength="1000" />
+          <div class="note-title-row"><label for="note-title">标题</label><input id="note-title" v-model="form.title" aria-label="笔记标题" class="title-input" placeholder="填写标题会有更多赞哦" maxlength="20" /></div>
+          <div class="note-description-row"><label for="note-description">描述</label><textarea id="note-description" ref="descriptionInput" v-model="form.description" aria-label="笔记正文" placeholder="输入正文描述，真诚有价值的分享予人温暖" maxlength="1000" /></div>
           <div v-if="form.tags?.length" class="note-tags"><button v-for="(tag, index) in form.tags" :key="index" @click="form.tags.splice(index, 1)" :aria-label="`移除话题 ${tag}`">#{{ tag }} ×</button></div>
-          <div class="editor-tools"><button @click="topicOpen = !topicOpen"><Hash :size="17" />话题</button><button disabled title="用户搜索暂未接入"><AtSign :size="16" />用户</button><button @click="emojiOpen = !emojiOpen"><Smile :size="16" />表情</button><small>{{ form.description?.length || 0 }}/1000</small></div>
+          <div class="editor-tools"><button @click="topicOpen = !topicOpen"><Hash :size="17" />话题</button><button @click="emojiOpen = !emojiOpen"><Smile :size="16" />表情</button><small>{{ form.description?.length || 0 }}/1000</small></div>
           <form v-if="topicOpen" class="topic-entry" @submit.prevent="addTopic"><input v-model="topic" aria-label="话题名称" placeholder="输入话题，按回车添加" /><button type="submit">添加</button></form>
           <div v-if="emojiOpen" class="emoji-picker"><button v-for="emoji in ['😊', '🌻', '✨', '💡', '🎬', '❤️']" :key="emoji" @click="insertEmoji(emoji)">{{ emoji }}</button></div>
         </section>
@@ -46,7 +44,6 @@
         <section class="editor-section">
           <header><h2>内容设置</h2><button @click="contentOpen = !contentOpen">{{ contentOpen ? '收起' : '展开' }}<ChevronDown :size="15" :class="{ rotated: contentOpen }" /></button></header>
           <div v-show="contentOpen" class="content-settings">
-            <div class="setting-row unavailable"><List :size="21" /><div><strong>添加章节</strong><small>清晰的视频结构能提升观看体验，有助于完播率</small></div><span>暂未接入</span></div>
             <div class="setting-row"><Layers :size="21" /><div><strong>加入合集</strong><small>汇集系列视频，有利于连续性观看</small></div><slot name="collection" /></div>
             <slot name="declaration" />
             <h3>添加组件</h3>
@@ -74,11 +71,12 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { Archive, Trash2, Hash, AtSign, Smile, ChevronDown, ChevronLeft, Search, List, Layers, MapPin, Users, MessageCircle, Tag, Route, Heart, Star } from '@lucide/vue'
+import { Archive, Trash2, Hash, Smile, ChevronDown, ChevronLeft, Search, Layers, MapPin, Users, MessageCircle, Tag, Route, Heart, Star } from '@lucide/vue'
 const props = defineProps({
   form: { type: Object, required: true }, video: { type: Object, default: null }, cover: { type: Object, default: null },
   upload: { type: Object, default: null }, accountName: { type: String, default: '' }, canPublish: Boolean, submitting: Boolean,
-  accent: { type: String, default: '#ff2442' },
+  platformName: { type: String, default: '小红书' }, platformLogo: { type: String, default: '' },
+  accent: { type: String, default: 'var(--publish-primary, #2563eb)' },
 })
 const emit = defineEmits(['upload', 'library', 'remove', 'save', 'publish', 'advanced'])
 const fileInput = ref(null)
@@ -103,7 +101,7 @@ function insertEmoji(value) { props.form.description = ((props.form.description 
   width:100%;
   min-width:0;
   color:#333;
-  --publish-accent:#ff2442;
+  --publish-accent:var(--publish-primary, #2563eb);
   font-size:14px;
 }
 button, input, textarea {
@@ -125,7 +123,7 @@ button:disabled {
   opacity:.45;
 }
 button:focus-visible,a:focus-visible {
-  outline:2px solid var(--publish-accent);
+  outline:2px solid var(--publish-focus);
   outline-offset:3px;
 }
 button:not(:disabled):hover {
@@ -142,7 +140,7 @@ a {
   gap:16px;
   padding:22px 28px;
   background:#fff;
-  border-radius:24px 24px 0 0;
+  border-radius:var(--publish-card-radius);
 }
 .template-nav nav,.nav-tools {
   display:flex;
@@ -157,9 +155,9 @@ a {
 }
 .template-nav nav .active {
   padding:12px 22px;
-  background:#f7f7f7;
-  color:#333;
-  border-radius:30px;
+  background:var(--publish-fill);
+  color:var(--publish-primary);
+  border-radius:var(--publish-control-radius);
 }
 .nav-tools {
   gap:16px;
@@ -170,20 +168,21 @@ a {
   display:flex;
   gap:8px;
   align-items:center;
-  background:#f7f7f7;
+  background:var(--publish-fill);
   border-radius:24px;
   padding:12px 18px;
 }
 .upload-stage {
   background:#fff;
-  padding:0 28px 32px;
-  border-radius:0 0 24px 24px;
+  padding:28px 28px 32px;
+  margin-top:20px;
+  border-radius:var(--publish-card-radius);
 }
 .upload-drop {
   min-height:clamp(360px,58dvh,720px);
   border:1px solid transparent;
-  background:#f7f7f7;
-  border-radius:18px;
+  background:var(--publish-fill);
+  border-radius:var(--publish-card-radius);
   display:flex;
   align-items:center;
   justify-content:center;
@@ -192,7 +191,7 @@ a {
 }
 .upload-drop.dragging {
   border-color:var(--publish-accent);
-  background:#fff5f6;
+  background:var(--publish-primary-soft);
 }
 .upload-cloud {
   width:150px;
@@ -205,7 +204,7 @@ a {
 .accent-button {
   background:var(--publish-accent);
   color:#fff;
-  border-radius:28px;
+  border-radius:var(--publish-control-radius);
   padding:13px 36px;
   font-weight:600;
 }
@@ -237,8 +236,7 @@ a {
 }
 .editor-layout {
   display:grid;
-  grid-template-columns:minmax(0,760px) 240px;
-  justify-content:center;
+  grid-template-columns:minmax(0,1fr) 240px;
   gap:24px;
   padding-top:20px;
 }
@@ -250,7 +248,7 @@ a {
 }
 .editor-section {
   background:#fff;
-  border-radius:20px;
+  border-radius:var(--publish-card-radius);
   padding:24px;
   min-width:0;
 }
@@ -273,8 +271,8 @@ a {
 .file-progress {
   position:relative;
   overflow:hidden;
-  border-radius:12px;
-  background:#f7f7f7;
+  border-radius:var(--publish-control-radius);
+  background:var(--publish-fill);
 }
 .progress-fill {
   position:absolute;
@@ -318,7 +316,7 @@ a {
 .mock-switch {
   width:26px;
   height:15px;
-  border-radius:20px;
+  border-radius:var(--publish-control-radius);
   background:#ccc;
 }
 .note-title-row {
@@ -334,8 +332,8 @@ a {
   font-size:12px;
   white-space:nowrap;
   padding:6px 12px;
-  border-radius:20px;
-  background:#f7f7f7;
+  border-radius:var(--publish-control-radius);
+  background:var(--publish-fill);
 }
 .title-input {
   width:100%;
@@ -371,8 +369,8 @@ a {
 }
 .editor-tools button,.note-tags button {
   padding:7px 12px;
-  border-radius:20px;
-  background:#f7f7f7;
+  border-radius:var(--publish-control-radius);
+  background:var(--publish-fill);
   color:#777;
 }
 .editor-tools small {
@@ -403,8 +401,8 @@ a {
   display:flex;
   align-items:center;
   gap:12px;
-  background:#f7f7f7;
-  border-radius:12px;
+  background:var(--publish-fill);
+  border-radius:var(--publish-control-radius);
   padding:16px;
 }
 .setting-row>div {
@@ -443,8 +441,8 @@ a {
   justify-content:flex-start;
   text-align:left;
   padding:14px;
-  background:#f7f7f7;
-  border-radius:10px;
+  background:var(--publish-fill);
+  border-radius:var(--publish-control-radius);
   font-size:12px;
   opacity:.65;
 }
@@ -455,8 +453,8 @@ a {
 }
 .activity-empty {
   padding:22px;
-  background:#f7f7f7;
-  border-radius:12px;
+  background:var(--publish-fill);
+  border-radius:var(--publish-control-radius);
   color:#999;
   font-size:12px;
 }
@@ -464,8 +462,8 @@ a {
   display:flex;
   gap:10px;
   padding:14px;
-  background:#f7f7f7;
-  border-radius:10px;
+  background:var(--publish-fill);
+  border-radius:var(--publish-control-radius);
   max-width:300px;
 }
 .rotated {
@@ -479,7 +477,7 @@ a {
 }
 .publish-footer>button {
   min-width:128px;
-  border-radius:28px;
+  border-radius:var(--publish-control-radius);
   padding:12px 24px;
   background:#fff;
 }
@@ -500,11 +498,12 @@ a {
   margin-bottom:18px;
 }
 .preview-tabs button {
+  border-radius:999px;
   flex:1;
   padding:8px 0;
   font-size:12px;
   color:#999;
-  border-radius:20px;
+  border-radius:999px;
 }
 .preview-tabs button.active {
   background:white;
@@ -568,7 +567,7 @@ a {
 .phone-bottom>span {
   flex:1;
   font-size:9px;
-  border-radius:20px;
+  border-radius:var(--publish-control-radius);
   background:#222;
   padding:6px;
   color:#888;
@@ -648,4 +647,13 @@ a {
     flex-wrap:wrap;
   }
 }
+
+.platform-exclusive { display:inline-flex; align-items:center; gap:8px; background:var(--publish-fill); padding:9px 12px; border-radius:999px; font-size:12px; font-weight:600; white-space:nowrap; }
+.platform-exclusive img { width:22px; height:22px; object-fit:contain; border-radius:6px; }
+.note-title-row label,.note-description-row label { flex:0 0 42px; font-weight:700; font-size:14px; line-height:1.8; }
+.note-description-row { display:flex; gap:12px; align-items:flex-start; }
+.note-description-row textarea { flex:1; min-width:0; }
+.preview-tabs { border-radius:999px; }
+.nav-tools { flex-wrap:wrap; }
+@media(max-width:1100px) { .template-nav { gap:12px; } .nav-tools { gap:10px; } }
 </style>

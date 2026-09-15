@@ -40,12 +40,18 @@ test('publishing template handles upload, editing, preview and submission states
     app.mount(root)
     const find = predicate => descendants(root).find(predicate)
     assert.match(text(root), /拖拽视频到此或点击上传/)
+    assert.match(text(root), /小红书专属发布/)
+    assert.doesNotMatch(text(root), /写长文|发播客/)
     const dropped = { name: 'test.mp4', type: 'video/mp4' }
     find(el => el.props.class?.includes('upload-drop')).props.onDrop({ preventDefault() {}, dataTransfer: {files: [dropped]} })
     assert.equal(uploads[0], dropped)
     state.upload = {name:'test.mp4',status:'uploading',percent:35,speed:1048576}
     await nextTick()
     assert.match(text(root), /上传中 35%/)
+    assert.doesNotMatch(text(root), /智能标题|添加章节|PK 封面/)
+    assert.equal(find(el => el.type === 'button' && text(el) === '用户'), undefined)
+    assert.ok(find(el => el.type === 'label' && text(el) === '标题'))
+    assert.ok(find(el => el.type === 'label' && text(el) === '描述'))
     assert.match(text(root), /1.0.*MB\/s/)
     const publishButton = () => find(el => el.type === 'button' && text(el) === '发布')
     assert.equal(publishButton().props.disabled, true)

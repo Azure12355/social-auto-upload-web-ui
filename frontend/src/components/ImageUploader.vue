@@ -31,7 +31,7 @@
               :percentage="image.progress || 0"
               :width="48"
               :stroke-width="4"
-              color="#2563eb"
+              color="var(--el-color-primary)"
             />
           </div>
           <!-- Hover overlay -->
