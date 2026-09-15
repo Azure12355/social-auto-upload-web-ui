@@ -1,24 +1,19 @@
 <template>
   <div class="dashboard" v-loading="loading">
+    <WorkspaceOverview :accounts="accountStore.accounts" />
     <div class="dashboard-main">
-      <AccountProfileCard :accounts="accountStore.accounts" />
-      <section class="panel create-panel">
-        <div class="section-heading"><h2>新的创作</h2><router-link to="/drafts">查看草稿箱 <el-icon><ArrowRight /></el-icon></router-link></div>
-        <div class="creation-actions">
-          <button @click="navigateTo('/image-publish')"><span class="creation-icon"><el-icon><Picture /></el-icon></span><span><strong>发布图文</strong><small>选择图片，记录灵感</small></span><el-icon class="action-arrow"><ArrowRight /></el-icon></button>
-          <button @click="navigateTo('/publish-center')"><span class="creation-icon"><el-icon><Upload /></el-icon></span><span><strong>发布视频</strong><small>上传视频，分享创作</small></span><el-icon class="action-arrow"><ArrowRight /></el-icon></button>
-          <button @click="navigateTo('/material-management')"><span class="creation-icon"><el-icon><Document /></el-icon></span><span><strong>上传素材</strong><small>整理图片与视频文件</small></span><el-icon class="action-arrow"><ArrowRight /></el-icon></button>
-        </div>
-      </section>
-      <section class="panel overview-panel">
-        <div class="section-heading"><h2>工作台概览</h2><span class="muted">当前账号与素材数据</span></div>
-        <div class="overview-grid">
-          <div><span>账号总数</span><strong>{{ accountStats.total }}</strong><small>正常 {{ accountStats.normal }} · 异常 {{ accountStats.abnormal }}</small></div>
-          <div><span>接入平台</span><strong>{{ platformStats.total }}</strong><small>已添加账号的平台</small></div>
-          <div><span>视频素材</span><strong>{{ contentStats.videos }}</strong><small>素材库中的视频文件</small></div>
-          <div><span>图片素材</span><strong>{{ contentStats.images }}</strong><small>素材总数 {{ contentStats.total }}</small></div>
-        </div>
-      </section>
+      <AccountProfileCard :accounts="accountStore.accounts">
+        <template #creation>
+          <section class="panel create-panel">
+            <div class="section-heading"><h2>新的创作</h2><router-link to="/drafts" aria-label="查看草稿箱">草稿箱 <el-icon><ArrowRight /></el-icon></router-link></div>
+            <div class="creation-actions">
+              <router-link class="creation-card creation-card-image" to="/image-publish"><img src="/creation/image-note.png" alt="" /><span><strong>发布图文</strong><small>png、jpg、jpeg</small></span></router-link>
+              <router-link class="creation-card creation-card-video" to="/publish-center"><img src="/creation/video-note.png" alt="" /><span><strong>发布视频</strong><small>支持 mp4、mov</small></span></router-link>
+              <router-link class="creation-card creation-card-live" to="/material-management"><img src="/creation/live.png" alt="" /><span><strong>上传素材</strong><small>图片与视频</small></span></router-link>
+            </div>
+          </section>
+        </template>
+      </AccountProfileCard>
       <section class="panel materials-panel">
         <div class="section-heading"><h2>最近素材</h2><router-link to="/material-management">查看全部 <el-icon><ArrowRight /></el-icon></router-link></div>
       <el-table
@@ -59,17 +54,41 @@
       </el-table>
       </section>
     </div>
-    <aside class="dashboard-aside">
-      <section class="panel account-panel"><div class="section-heading"><h2>账号状态</h2></div><p>发布前确认账号登录状态，避免上传中断。</p><div class="account-status"><span>当前异常账号</span><strong>{{ accountStats.abnormal }}</strong></div><el-button :loading="isChecking" :disabled="accountStats.total === 0" @click="handleBatchCheck">检查账号状态</el-button></section>
-      <section class="panel platform-panel"><div class="section-heading"><h2>发布平台</h2><span class="muted">{{ platformList.length }} 个平台</span></div><div class="platform-list"><router-link v-for="platform in sortedPlatforms" :key="platform.id" to="/account-management"><img v-if="getPlatformLogo(platform.key)" :src="getPlatformLogo(platform.key)" :alt="platform.name" /><span>{{ platform.name }}</span><small :class="{ connected: platform.count > 0 }">{{ platform.count > 0 ? `${platform.count} 个账号` : '未添加' }}</small></router-link></div></section>
+    <aside class="dashboard-aside" aria-label="账号状态与发布平台">
+      <section class="panel account-panel">
+        <div class="section-heading"><h2>账号状态</h2><span class="muted">共 {{ accountStats.total }} 个</span></div>
+        <div class="account-status-grid" aria-label="最近记录的账号状态">
+          <div class="account-status-item status-normal"><span><CircleCheck :size="14" aria-hidden="true" />正常账号</span><strong>{{ accountStats.normal }}</strong></div>
+          <div class="account-status-item status-abnormal"><span><CircleAlert :size="14" aria-hidden="true" />异常账号</span><strong>{{ accountStats.abnormal }}</strong></div>
+        </div>
+        <p v-if="accountStats.total > accountStats.normal + accountStats.abnormal" class="pending-accounts">另有 {{ accountStats.total - accountStats.normal - accountStats.abnormal }} 个账号待验证</p>
+        <p class="account-status-hint">发布前检查登录状态，避免上传中断。</p>
+        <el-button :loading="isChecking" :disabled="accountStats.total === 0" @click="handleBatchCheck">{{ isChecking ? '正在检查' : '检查账号状态' }}</el-button>
+      </section>
+      <section class="panel platform-panel">
+        <div class="section-heading"><h2>发布平台</h2><span class="muted">{{ platformList.length }} 个平台</span></div>
+        <div class="platform-list">
+          <div v-for="platform in sortedPlatforms" :key="platform.id" class="platform-entry" :style="{ '--platform-accent': platform.color || '#2563eb' }">
+            <router-link class="platform-entry-link" to="/account-management" :aria-label="`${platform.name}，${platform.count} 个账号，管理账号`">
+              <img v-if="getPlatformLogo(platform.key)" :src="getPlatformLogo(platform.key)" :alt="platform.name" />
+              <span>{{ platform.name }}</span>
+              <small class="platform-count" :class="{ connected: platform.count > 0 }">{{ platform.count > 0 ? `${platform.count} 个账号` : '未添加' }}</small>
+            </router-link>
+            <button class="platform-add-button" :disabled="appStore.isPlatformDisabled(platform.key)" :aria-label="`添加${platform.name}账号`" :title="appStore.isPlatformDisabled(platform.key) ? '该平台已加入黑名单' : `添加${platform.name}账号`" @click="openPlatformLogin(platform.key)"><Plus :size="13" aria-hidden="true" />添加账号</button>
+          </div>
+        </div>
+      </section>
     </aside>
+    <LoginDialog v-model="platformLoginVisible" :platform-key="loginPlatformKey" @success="fetchDashboardData" />
   </div>
 </template>
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import AccountProfileCard from '@/components/AccountProfileCard.vue'
-import { useRouter } from 'vue-router'
-import { Picture, Upload, Document, ArrowRight } from '@/icons'
+import WorkspaceOverview from '@/components/WorkspaceOverview.vue'
+import LoginDialog from '@/components/LoginDialog.vue'
+import { ArrowRight } from '@/icons'
+import { CircleCheck, CircleAlert, Plus } from '@lucide/vue'
 import { ElMessage } from 'element-plus'
 import { accountApi } from '@/api/account'
 import { materialsApi } from '@/api/materials'
@@ -79,12 +98,16 @@ import {
   platformList, getPlatformByKey,
 } from '@/config/platforms'
 
-const router = useRouter()
 const accountStore = useAccountStore()
 const appStore = useAppStore()
 const loading = ref(false)
 const isChecking = ref(false)
-
+const platformLoginVisible = ref(false)
+const loginPlatformKey = ref('')
+const openPlatformLogin = key => {
+  loginPlatformKey.value = key
+  platformLoginVisible.value = true
+}
 // 批量检查账号
 const handleBatchCheck = async () => {
   if (isChecking.value) return
@@ -117,18 +140,6 @@ const accountStats = computed(() => {
   }
 })
 
-// 平台统计数据 - 从真实数据计算
-const platformStats = computed(() => {
-  const accounts = accountStore.accounts
-  const counts = {}
-  platformList.forEach(p => {
-    counts[p.cssClass] = accounts.filter(a => a.platform === p.name).length
-  })
-  // 统计有账号的平台数量
-  const total = platformList.filter(p => counts[p.cssClass] > 0).length
-  return { total, ...counts }
-})
-
 // 已接入平台列表 — 参考 DraftBox.channels 风格:
 // 有账号的平台排前面 + count 降序,展示全部 15 个平台
 const sortedPlatforms = computed(() => {
@@ -137,6 +148,7 @@ const sortedPlatforms = computed(() => {
       id: p.id,
       key: p.key,
       name: p.name,
+      color: p.color,
       count: accountStore.accounts.filter(a => a.platform === p.name).length,
     }))
     .sort((a, b) => b.count - a.count || a.id - b.id)
@@ -149,19 +161,6 @@ function getPlatformLogo(platformKey) {
   return getPlatformByKey(platformKey)?.logo || null
 }
 
-// 素材统计数据 - 从 file_type 字段直接统计
-const contentStats = computed(() => {
-  const materials = appStore.materials
-  const videos = materials.filter(m => m.file_type === 'video').length
-  const images = materials.filter(m => m.file_type === 'image').length
-  return {
-    total: materials.length,
-    videos,
-    images,
-    others: materials.length - videos - images
-  }
-})
-
 // 最近上传的素材（最多显示5条）
 const recentMaterials = computed(() => {
   return [...appStore.materials]
@@ -172,11 +171,6 @@ const recentMaterials = computed(() => {
 // 获取文件类型
 const FILE_TYPE_MAP = { video: '视频', image: '图片' }
 const getFileType = (fileType) => FILE_TYPE_MAP[fileType] || '其他'
-
-// 导航到指定路由
-const navigateTo = (path) => {
-  router.push(path)
-}
 
 // 加载数据
 const fetchDashboardData = async () => {
@@ -209,14 +203,62 @@ const fetchDashboardData = async () => {
 p { color: var(--text-secondary); line-height: 1.7; margin: 0; }
 a { color: #2563eb; } .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; } .section-heading a { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
 .muted { color: var(--text-muted); font-size: 12px; }
-.creation-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.creation-actions button { border: 1px solid #eef1f5; background: #fafbfc; border-radius: 12px; padding: 20px 14px; text-align: left; display: flex; align-items: center; gap: 12px; cursor: pointer; color: var(--text-primary); }
-.creation-actions button:hover { border-color: #c4d5fa; background: #eff5ff; }
-.creation-icon { display: grid; place-items: center; width: 42px; height: 46px; color: #2563eb; font-size: 26px; flex-shrink: 0; }
-.creation-actions strong { display: block; font-size: 15px; font-weight: 600; }
-.creation-actions small { display: block; margin-top: 8px; font-size: 12px; color: var(--text-secondary); line-height: 1.5; }.action-arrow { margin-left: auto; color: #9298a1; }
-.overview-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 6px 0 12px; }.overview-grid > div { display: flex; flex-direction: column; gap: 12px; padding: 0 22px; border-right: 1px solid #edf0f3; }.overview-grid > div:first-child { padding-left: 0; }.overview-grid > div:last-child { border: 0; padding-right: 0; }.overview-grid span { color: var(--text-secondary); font-size: 13px; }.overview-grid strong { color: var(--data-primary); font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }.overview-grid small { font-size: 12px; color: var(--text-muted); }
-.account-panel p { font-size: 13px; }.account-status { display: flex; align-items: center; justify-content: space-between; margin: 22px 0; font-size: 13px; }.account-status strong { color: var(--data-primary); font-variant-numeric: tabular-nums; font-size: 22px; font-weight: 800; }.account-panel .el-button { width: 100%; }.platform-list { display: flex; flex-direction: column; gap: 6px; max-height: 500px; overflow: auto; }.platform-list a { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: var(--text-primary); font-size: 13px; }.platform-list img { width: 28px; height: 28px; border-radius: 8px; object-fit: contain; }.platform-list small { margin-left: auto; color: var(--text-muted); font-size: 12px; }.platform-list .connected { color: #2563eb; }.size-cell,.time-cell { font-size: 12px; color: var(--text-secondary); }.type-tag { padding: 4px 8px; background: #f2f4f7; border-radius: 5px; font-size: 12px; }
+.dashboard-main { container-type: inline-size; container-name: profile-workspace; }
+.create-panel { display: flex; flex-direction: column; padding: 14px; border: 0; border-radius: 20px; }
+.create-panel .section-heading { gap: 6px; margin-bottom: 8px; }
+.create-panel h2 { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.create-panel .section-heading a { font-size: 11px; gap: 2px; white-space: nowrap; }
+.creation-actions { flex: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: minmax(72px, 1fr) minmax(88px, 1fr); gap: 8px; }
+.creation-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0; min-height: 80px; padding: 8px 6px; border: 0; border-radius: 10px; color: #333; text-align: center; transition: transform .2s ease, filter .2s ease; }
+.creation-card-image { background: #fff3e8; grid-column: 1; grid-row: 2; }
+.creation-card-video { background: #edf4ff; grid-column: 1 / -1; grid-row: 1; flex-direction: row; gap: 12px; text-align: left; }
+.creation-card-live { background: #ffedf1; grid-column: 2; grid-row: 2; }
+.creation-card > img { display: block; width: 32px; height: 32px; flex-shrink: 0; object-fit: contain; }
+.creation-card-video > img { width: 40px; height: 40px; }
+.creation-card > span { min-width: 0; }
+.creation-card strong { display: block; font-size: 13px; font-weight: 600; line-height: 1.5; }
+.creation-card-video strong { font-size: 15px; }
+.creation-card small { display: block; margin-top: 4px; font-size: 10px; font-weight: 400; color: #8a8580; line-height: 1.5; }
+.creation-card:hover { transform: translateY(-2px); filter: brightness(.985); }
+@container profile-workspace (max-width: 680px) {
+  .create-panel { padding: 16px; }
+  .creation-card { min-height: 90px; }
+}
+.account-panel { padding: 20px; align-self: start; width: 100%; }
+.account-panel .section-heading { margin-bottom: 12px; }
+.account-status-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.account-status-item { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 6px; border: 1px solid; border-radius: 8px; padding: 10px 8px; }
+.account-status-item > span { display: flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.account-status-item svg { flex-shrink: 0; }
+.account-status-item strong { color: #171717; font-size: 20px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.status-normal { background: #ecfdf3; border-color: #bbebcf; color: #078443; }
+.status-abnormal { background: #fff1f2; border-color: #ffc9ce; color: #df3045; }
+.account-panel .account-status-hint { margin: 10px 0; font-size: 12px; color: var(--text-secondary); }
+.account-panel .pending-accounts { margin-top: 10px; color: var(--text-muted); font-size: 12px; }
+.account-panel .el-button { width: 100%; }
+.platform-list { display: flex; flex-direction: column; gap: 6px; max-height: 500px; overflow: auto; }.platform-list a { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: var(--text-primary); font-size: 13px; }.platform-list img { width: 28px; height: 28px; border-radius: 8px; object-fit: contain; }.platform-list small { margin-left: auto; color: var(--text-muted); font-size: 12px; }.platform-list .connected { color: #2563eb; }.size-cell,.time-cell { font-size: 12px; color: var(--text-secondary); }.type-tag { padding: 4px 8px; background: #f2f4f7; border-radius: 5px; font-size: 12px; }
+.platform-entry { position: relative; flex-shrink: 0; border-radius: 8px; }
+.platform-list .platform-entry-link { position: relative; padding-right: 84px; min-height: 48px; }
+.platform-entry-link > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.platform-entry-link > img { flex-shrink: 0; }
+.platform-list .platform-count { position: absolute; right: 0; transition: opacity .2s ease, transform .3s ease; }
+.platform-add-button { position: absolute; right: 0; top: 50%; display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 7px 8px; border: 1px solid var(--platform-accent); border-radius: 7px; background: var(--platform-accent); color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; opacity: 0; pointer-events: none; transform: translate(12px, -50%); transition: opacity .3s ease, transform .35s cubic-bezier(.22, 1, .36, 1), background-color .2s ease; }
+.platform-entry:hover .platform-add-button, .platform-entry:focus-within .platform-add-button { opacity: 1; pointer-events: auto; transform: translate(0, -50%); }
+.platform-entry:hover .platform-count, .platform-entry:focus-within .platform-count { opacity: 0; transform: translateX(-8px); }
+.platform-add-button:hover { background: color-mix(in srgb, var(--platform-accent) 88%, black); border-color: color-mix(in srgb, var(--platform-accent) 88%, black); }
+.platform-add-button:disabled { cursor: not-allowed; filter: grayscale(1); }
+.platform-add-button:focus-visible { outline: 2px solid var(--platform-accent); outline-offset: 2px; }
+@media (hover: none) { .platform-add-button { opacity: 1; pointer-events: auto; transform: translate(0, -50%); } .platform-count { display: none; } }
+/* Park both right-hand cards below the header and fill the available viewport. */
+@media(min-width: 1201px) {
+  .dashboard-aside { position: sticky; top: 68px; align-self: start; height: calc(100dvh - 96px); min-height: 0; }
+  .dashboard-main { align-self: start; }
+  .dashboard-aside .account-panel { flex: 0 0 auto; }
+  .dashboard-aside .platform-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
+  .dashboard-aside .platform-panel .section-heading { flex-shrink: 0; }
+  .dashboard-aside .platform-list { flex: 1; min-height: 0; max-height: none; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #cbd0d6 transparent; }
+  .dashboard-aside .platform-list a { flex-shrink: 0; }
+}
 @media(max-width: 1200px) { .dashboard { grid-template-columns: minmax(0, 1fr); }.dashboard-aside { display: grid; grid-template-columns: 1fr 1fr; }.platform-list { max-height: 260px; } }
-@media(max-width: 760px) { .creation-actions, .dashboard-aside { grid-template-columns: 1fr; }.overview-grid { grid-template-columns: 1fr 1fr; gap: 24px 0; }.overview-grid > div:nth-child(3) { padding-left: 0; }.overview-grid > div:nth-child(2) { border: 0; }.panel { padding: 20px; }.muted { display: none; } }
+@media(max-width: 760px) { .dashboard-aside { grid-template-columns: 1fr; }.panel { padding: 20px; }.muted { display: none; } }
 </style>

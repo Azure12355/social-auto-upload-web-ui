@@ -1,8 +1,10 @@
 <template>
   <el-dialog
+    class="account-login-dialog"
+    :style="{ background: '#fff', maxWidth: 'calc(100vw - 24px)' }"
     :model-value="modelValue"
     :title="dialogTitle"
-    :width="mode === 'relogin' ? '420px' : '680px'"
+    :width="mode === 'relogin' ? '420px' : '760px'"
     :close-on-click-modal="false"
     @update:model-value="$emit('update:modelValue', $event)"
     @open="onDialogOpen"
@@ -10,7 +12,7 @@
   >
     <!-- add 模式: 平台卡片网格(扁平横向) -->
     <div v-if="mode === 'add'" class="login-dialog-body">
-      <p class="dialog-hint">选择要登录的平台,点击卡片即开始登录</p>
+      <p class="dialog-hint">选择一个平台，连接你的创作账号</p>
       <div v-if="cardList.length === 0" class="empty-state">
         所有渠道都已加入黑名单,请先在系统设置中移除后再来登录
       </div>
@@ -26,7 +28,7 @@
           @click="onCardClick(p)"
         >
           <!-- logo/letter -->
-          <div class="platform-logo-wrap" :style="{ background: p.bgColor }">
+          <div class="platform-logo-wrap">
             <img v-if="p.logo" :src="p.logo" :alt="p.name" class="platform-logo" />
             <span v-else class="platform-letter" :style="{ color: p.color }">{{ p.letter }}</span>
           </div>
@@ -103,6 +105,7 @@ import { platformList, getPlatformByName, getPlatformByKey } from '@/config/plat
 
 const props = defineProps({
   modelValue: { type: Boolean, required: true },
+  platformKey: { type: String, default: '' },
   mode: { type: String, default: 'add' },  // 'add' | 'relogin'
   account: { type: Object, default: null }
 })
@@ -128,13 +131,14 @@ const dialogTitle = computed(() => {
   if (props.mode === 'relogin' && reloginPlatform.value) {
     return `重新登录:${reloginPlatform.value.name}`
   }
-  return '添加账号'
+  const platform = getPlatformByKey(props.platformKey)
+  return platform ? `添加${platform.name}账号` : '添加账号'
 })
 
 // 卡片列表(响应式:平台状态变化时自动更新)
 const cardList = computed(() =>
   platformList
-    .filter(p => !appStore.isPlatformDisabled(p.key))
+    .filter(p => !appStore.isPlatformDisabled(p.key) && (!props.platformKey || p.key === props.platformKey))
     .map(p => ({
       ...p,
       status: cardStates[p.key]?.status || 'idle',
@@ -285,56 +289,61 @@ function cancelRelogin() {
 @use '@/styles/variables.scss' as *;
 
 .login-dialog-body {
-  padding: 0 4px;
+  padding: 4px 4px 0;
+  max-height: calc(100dvh - 200px);
+  overflow-y: auto;
 }
 
 .dialog-hint {
   color: $text-secondary;
   font-size: 13px;
-  margin: 0 0 12px 0;
+  margin: 0 0 20px 0;
 }
 
 .platform-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
 // ── 扁平横向卡片(参考 BatchTagDialog 账号卡风格) ──
 .platform-card {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  background: $bg-surface;
-  border: 1px solid $border;
-  border-radius: $radius-sm;
+  gap: 12px;
+  padding: 16px 14px;
+  background: #fff;
+  border: 1px solid #e9ebee;
+  border-radius: 12px;
   cursor: pointer;
   transition: all $transition-fast;
   position: relative;
-  min-height: 52px;
+  min-height: 72px;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 .platform-card.is-idle:hover {
-  background: rgba($brand-start, 0.06);
-  border-color: $border-active;
+  background: #fff;
+  border-color: #b8c2ce;
+  box-shadow: 0 3px 10px rgb(25 35 50 / 5%);
 }
 
 .platform-card.is-logging {
   border-color: $brand-start;
-  background: rgba($brand-start, 0.08);
+  background: #fff;
   cursor: progress;
 }
 
 .platform-card.is-success {
   border-color: rgba($success-color, 0.4);
-  background: rgba($success-color, 0.08);
+  background: #fff;
   cursor: default;
 }
 
 .platform-card.is-fail {
   border-color: rgba($danger-color, 0.4);
-  background: rgba($danger-color, 0.08);
+  background: #fff;
 }
 
 .platform-logo-wrap {
@@ -348,8 +357,8 @@ function cancelRelogin() {
 }
 
 .platform-logo {
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
   border-radius: 6px;
   object-fit: contain;
 }
@@ -368,8 +377,8 @@ function cancelRelogin() {
 }
 
 .platform-name {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 700;
   color: $text-primary;
   white-space: nowrap;
   overflow: hidden;
@@ -456,9 +465,12 @@ function cancelRelogin() {
   text-align: center;
 }
 
-@media (max-width: 640px) {
-  .platform-grid {
-    grid-template-columns: 1fr;
-  }
+@media (max-width: 600px) {
+  .platform-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .platform-card { padding: 14px 10px; gap: 8px; flex-wrap: wrap; }
+  .platform-action:empty { display: none; }
+}
+@media (max-width: 380px) {
+  .platform-grid { grid-template-columns: 1fr; }
 }
 </style>

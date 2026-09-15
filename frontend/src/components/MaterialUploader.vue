@@ -150,7 +150,7 @@ const DEFAULT_CHUNK_SIZE = 50 * 1024 * 1024
 const CHUNK_CONCURRENCY = 3
 const CHUNK_RETRY_MAX = 3
 
-const emit = defineEmits(['update:modelValue', 'uploaded', 'all-uploaded', 'error', 'closed'])
+const emit = defineEmits(['update:modelValue', 'uploaded', 'all-uploaded', 'error', 'closed', 'progress'])
 
 const visible = computed({
   get: () => props.modelValue,
@@ -421,6 +421,18 @@ function retryUpload(idx) {
 watch(visible, (v) => {
   if (!v) resetState()
 })
+// Inline publishing templates reuse the same chunked upload pipeline without opening a dialog.
+async function uploadFile(file) {
+  if (uploading.value) return
+  resetState()
+  onFileChange({ name: file.name, size: file.size, raw: file, status: 'ready' })
+  await startUpload()
+}
+watch(fileList, items => {
+  const item = items[0]
+  if (item) emit('progress', { name: item.name, status: item.status, percent: item.percent, speed: item.speed, error: item.error })
+}, { deep: true })
+defineExpose({ uploadFile })
 </script>
 
 <style lang="scss" scoped>

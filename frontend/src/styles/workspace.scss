@@ -1,0 +1,107 @@
+/* Shared white surfaces and responsive workspace layouts. */
+.creator-layout {
+  .el-input__wrapper, .el-select__wrapper, .el-textarea__inner {
+    background: #fff;
+    transition: border-color .18s ease, box-shadow .18s ease;
+  }
+  .el-dialog, .el-message-box { background: #fff; max-width: calc(100vw - 24px); }
+  .el-button:not(.el-button--primary):not(.el-button--danger):not(.el-button--success):not(.el-button--warning):not(.is-text):not(.is-link) {
+    background: #fff;
+    border-color: #e1e5e8;
+    color: #525d68;
+  }
+  .el-button { transition: background-color .18s ease, border-color .18s ease, color .18s ease; }
+  .el-input, .el-select, .el-date-editor { max-width: 100%; }
+}
+
+.creator-layout main.creator-content {
+  > * { min-width: 0; }
+  :is(.material-management, .draft-box, .publish-history-page, .settings-page, .task-center-page) { padding: 8px 0 0; }
+  :is(.toolbar-card, .filter-card, .settings-card, .task-container, .queue-status-bar, .draft-header, .draft-card, .mat-card, .content-snapshot, .batch-meta) {
+    background: #fff;
+    border-color: #eceef1;
+    border-radius: 16px;
+    box-shadow: none;
+  }
+  .draft-header { padding: 20px; }
+  :is(.publish-center, .image-publish, .publish-history-detail) { background: #fff; border-radius: 16px; min-width: 0; }
+  :is(.publish-center, .image-publish) :is(.main-header, .account-sidebar, .phone-panel, .setting-card, .publish-main) { background: #fff; }
+  :is(.publish-center, .image-publish) .main-header { flex-wrap: wrap; gap: 12px; }
+  :is(.publish-center, .image-publish) .header-left,
+  :is(.publish-center, .image-publish) .header-right { flex-wrap: wrap; min-width: 0; gap: 8px; }
+  :is(.publish-center, .image-publish) .settings-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+  :is(.publish-center, .image-publish) .xhs-warning { animation: none; }
+  :is(.toolbar-card, .filter-row, .filter-actions, .action-buttons, .draft-toolbar, .task-toolbar, .toolbar-left, .toolbar-right) { flex-wrap: wrap; gap: 10px; }
+  .settings-page .setting-info { min-width: 0; }
+  .settings-page .setting-desc { overflow-wrap: anywhere; }
+  .settings-page .setting-control { max-width: 100%; }
+  .publish-history-detail .batch-meta .meta-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+  .publish-history-page .stat-cards { gap: 12px; }
+  .publish-history-page .stat-card { background: #fff; box-shadow: none; }
+  .publish-history-page .stat-value { color: #171717; font-weight: 800; }
+  .el-table { max-width: 100%; }
+  .el-pagination { flex-wrap: wrap; gap: 8px; }
+  :is(.mat-card, .draft-card) { transition: border-color .2s ease, box-shadow .2s ease; }
+  :is(.mat-card, .draft-card):hover { transform: none; border-color: #cbd2da; box-shadow: 0 4px 16px rgb(25 35 50 / 5%); }
+}
+
+@media (max-width: 1280px) {
+  .creator-layout main.creator-content :is(.publish-center, .image-publish) {
+    .main-body { flex-direction: column; overflow: visible; }
+    .main-form-col { overflow: visible; }
+    .phone-panel { width: 100%; border-left: 0; border-top: 1px solid #eceef1; }
+    .main-content { overflow: visible; }
+    .phone-mockup { max-width: 100%; }
+  }
+}
+
+@media (max-width: 800px) {
+  .creator-layout main.creator-content {
+    :is(.publish-center, .image-publish, .publish-history-detail) { height: auto; overflow: visible; }
+    :is(.publish-center, .image-publish) { flex-direction: column; }
+    :is(.publish-center, .image-publish) > .account-sidebar,
+    .publish-history-detail .detail-sidebar { width: 100%; max-height: 240px; border-right: 0; border-bottom: 1px solid #eceef1; }
+    .account-sidebar .group-list { overflow-y: auto; }
+    .publish-history-detail .detail-sidebar .account-sidebar { width: 100%; }
+    .publish-history-detail .detail-body { flex-direction: column; overflow: visible; }
+    .publish-history-detail .page-header { height: auto; min-height: 56px; flex-wrap: wrap; padding: 12px; }
+    .publish-history-detail .header-info { flex-wrap: wrap; }
+    .settings-page .setting-row { align-items: flex-start; flex-direction: column; gap: 12px; }
+    .settings-page .setting-control { margin-left: 0; flex-wrap: wrap; }
+    .settings-page .setting-control .el-radio-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .material-management .search-input-wrap { flex: 1 1 200px; width: auto; }
+    .material-management .type-filter { flex-wrap: wrap; }
+    .task-center-page .queue-status-bar { flex-wrap: wrap; }
+  }
+}
+
+@media (max-width: 600px) {
+  .creator-layout main.creator-content {
+    :is(.toolbar-card, .filter-card, .settings-card, .task-container, .draft-header, .content-snapshot, .batch-meta) { padding: 16px; border-radius: 12px; }
+    :is(.page-header h1, .page-title, .draft-header h2) { font-size: 22px; }
+    .draft-box .draft-grid, .publish-history-page .cards-grid { grid-template-columns: minmax(0, 1fr); }
+    .material-management .cards-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); gap: 10px; }
+    .publish-history-page .stat-cards { grid-template-columns: minmax(0, 1fr); }
+    .publish-history-page .stat-card { padding: 16px; }
+    .publish-history-page .filter-controls { width: 100%; }
+    .publish-history-page .filter-select { flex: 1 1 120px; width: auto; }
+    :is(.publish-center, .image-publish) :is(.main-header, .main-content, .phone-panel) { padding: 16px; }
+    :is(.publish-center, .image-publish) .cover-grid { grid-template-columns: minmax(0, 1fr); }
+    .publish-history-detail .detail-main { padding: 16px; }
+    .publish-history-detail .snapshot-body-row { flex-wrap: wrap; }
+    .publish-history-detail .batch-meta .meta-grid { grid-template-columns: minmax(0, 1fr); }
+    .task-center-page .status-filters { flex-wrap: wrap; }
+    .el-pagination { justify-content: flex-start; }
+    .el-button { min-height: 36px; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .creator-layout *, .creator-layout *::before, .creator-layout *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .creator-layout .page-reveal-enter-from { transform: none; }
+}

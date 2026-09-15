@@ -1,10 +1,15 @@
 <template>
   <div class="account-management">
+    <section class="account-filter-panel">
     <div class="page-header">
       <div class="header-content">
         <div class="header-text">
           <h1>账号管理</h1>
-          <p class="page-subtitle">管理所有平台账号</p>
+          <div class="account-health-filters" aria-label="按登录状态筛选">
+            <button v-for="item in statusOptions" :key="item.value" :class="['health-filter', item.tone, { selected: statusFilter === item.value }]" :aria-pressed="statusFilter === item.value" @click="statusFilter = item.value">
+              <span>{{ item.label }}</span><strong>{{ item.count }}</strong>
+            </button>
+          </div>
         </div>
         <div class="header-actions">
           <el-button type="primary" class="add-btn" @click="handleAddAccount">
@@ -13,23 +18,10 @@
           </el-button>
           <el-button class="add-btn import-btn" @click="handleImportAccount">
             <el-icon><Upload /></el-icon>
-            导入用户
+            导入账号
           </el-button>
         </div>
       </div>
-    </div>
-
-    <!-- 平台筛选标签 -->
-    <div class="platform-tabs">
-      <button
-        v-for="tab in filterOptions"
-        :key="tab.value"
-        :class="['tab-item', { active: activeTab === tab.value }]"
-        @click="activeTab = tab.value"
-      >
-        <span class="tab-label">{{ tab.label }}</span>
-        <span v-if="tab.count" class="tab-count">{{ tab.count }}</span>
-      </button>
     </div>
 
     <!-- 搜索栏 -->
@@ -41,9 +33,16 @@
         clearable
         class="search-input"
       />
+      <el-select v-model="sortOrder" class="sort-filter" aria-label="账号排序">
+        <el-option label="默认排序" value="default" />
+        <el-option label="异常账号优先" value="status" />
+        <el-option label="按账号名称" value="name" />
+      </el-select>
+      <el-button v-if="hasActiveFilters" class="reset-filter-btn" @click="resetFilters"><el-icon><Close /></el-icon>重置筛选</el-button>
+      <div class="toolbar-actions">
       <el-button class="refresh-btn" @click="fetchAccountsQuick" :loading="appStore.isAccountRefreshing">
         <el-icon><Refresh /></el-icon>
-        刷新
+        刷新列表
       </el-button>
       <el-button class="check-all-btn" @click="fetchAccounts" :loading="appStore.isAccountRefreshing">
         <el-icon v-if="!appStore.isAccountRefreshing"><Loading /></el-icon>
@@ -51,8 +50,9 @@
       </el-button>
       <el-button class="batch-tag-btn" @click="batchTagDialogVisible = true">
         <el-icon><CollectionTag /></el-icon>
-        批量设置标签
+        批量标签
       </el-button>
+      </div>
     </div>
 
     <!-- 标签筛选 -->
@@ -72,6 +72,30 @@
       </button>
     </div>
 
+    </section>
+    <div class="account-workspace">
+      <aside class="account-platform-sidebar">
+        <h2>快捷筛选</h2>
+    <!-- 平台筛选标签 -->
+    <div class="platform-tabs" aria-label="按平台筛选">
+      <button
+        v-for="tab in filterOptions"
+        :key="tab.value"
+        :class="['tab-item', { active: activeTab === tab.value }]"
+        :aria-pressed="activeTab === tab.value"
+        @click="activeTab = tab.value"
+      >
+        <img v-if="tab.value !== 'all' && getPlatformLogo(tab.value)" :src="getPlatformLogo(tab.value)" class="filter-platform-icon" alt="" /><el-icon v-else><Folder /></el-icon>
+        <span class="platform-filter-copy">
+          <span class="tab-label">{{ tab.value === 'all' ? '全部平台' : tab.label }}</span>
+          <span class="platform-filter-description">{{ tab.count }} 个账号 · <span :class="tab.abnormal ? 'filter-health-error' : 'filter-health-normal'">{{ tab.abnormal ? `${tab.abnormal} 个异常` : '暂无异常账号' }}</span></span>
+        </span>
+      </button>
+    </div>
+
+      </aside>
+      <section class="account-list-panel" aria-label="账号列表">
+        <div class="account-list-heading"><h2>{{ activeTab === 'all' ? '全部账号' : activeTab }}</h2><span>{{ filteredAccounts.length }} 个账号</span></div>
     <!-- 账号卡片列表 -->
     <div v-if="filteredAccounts.length > 0" class="account-grid">
       <div
@@ -84,39 +108,28 @@
         <div class="card-body">
           <img :src="proxyAvatar(account.avatar) || getDefaultAvatar(account.name)" class="user-avatar" />
           <div class="user-info">
-            <span class="user-name">{{ account.name }}</span>
-            <div class="platform-row">
-              <span class="platform-name">{{ account.platform }}</span>
-              <el-tag
-                v-if="isAccountDisabled(account)"
-                type="info"
-                size="small"
-                effect="plain"
-                class="disabled-tag"
-              >
-                已拉黑
-              </el-tag>
-              <span :class="['status-badge', getStatusClass(account.status)]">
-                <span class="status-dot"></span>
-                {{ account.status }}
-              </span>
+            <div class="account-identity-heading">
+              <span class="user-name" :title="account.name">{{ account.name }}</span>
+              <img v-if="getPlatformLogo(account.platform)" :src="getPlatformLogo(account.platform)" class="identity-platform-icon" :alt="account.platform" />
+              <span class="account-platform-tag" :style="{ '--platform-color': getPlatformColor(account.platform) }">{{ account.platform }}</span>
+              <span class="account-status-tag" :class="getStatusClass(account.status)" title="展示最近一次记录的登录状态"><CircleCheck v-if="account.status === '正常'" :size="14" aria-hidden="true" /><CircleAlert v-else-if="account.status !== '验证中'" :size="14" aria-hidden="true" />{{ account.status === '正常' ? '登录状态正常' : account.status === '验证中' ? '待验证' : '登录已失效' }}</span>
+              <el-tag v-if="isAccountDisabled(account)" type="info" size="small">已拉黑</el-tag>
             </div>
-          </div>
-          <div class="platform-logo">
-            <img v-if="getPlatformLogo(account.platform)" :src="getPlatformLogo(account.platform)" :alt="account.platform" class="platform-icon" />
-            <span v-else class="platform-letter" :style="{ color: getPlatformColor(account.platform) }">
-              {{ getPlatformLetter(account.platform) }}
-            </span>
+            <span class="account-identifier">账号 ID：{{ account.platformAccountId || '暂未获取' }}</span>
+            <el-tooltip :content="account.description || '暂无账号简介'" placement="top" :show-after="300">
+              <p class="account-description" tabindex="0">{{ account.description || '暂无账号简介' }}</p>
+            </el-tooltip>
           </div>
         </div>
 
         <!-- 标签行(独立一行,溢出跑马灯) -->
         <!-- 账号运营数据(stats JSON),按 SORT 升序,最多展示 4 块,超过走悬浮窗 -->
+        <div class="account-summary-right">
         <div class="account-stats-row" :class="{ 'has-overflow': getExtraStats(account).length > 0 }">
           <!-- 存量数据无运营数据:显示占位提示,引导用户点同步 -->
           <div v-if="!sortStats(account?.stats).length" class="stat-block-empty">
             <el-icon class="empty-icon"><Clock /></el-icon>
-            <span class="empty-text">暂无运营数据，点下方同步按钮获取</span>
+            <span class="empty-text">暂无运营数据，可点击同步获取</span>
           </div>
 
           <template v-for="(item, idx) in getVisibleStats(account)" :key="`${account.id}-${item.NAME}-${idx}`">
@@ -160,44 +173,6 @@
             </div>
           </div>
         </div>
-        <div class="account-tags-row">
-          <span class="account-tags-label">标签:</span>
-          <div
-            v-if="account.tags && account.tags.length > 0"
-            :class="['account-tags-viewport', { 'is-overflow': tagOverflowMap[account.id] }]"
-          >
-            <div
-              class="account-tags-track"
-              :class="{ marquee: tagOverflowMap[account.id] }"
-            >
-              <span
-                v-for="tag in tagOverflowMap[account.id] ? [...account.tags, ...account.tags] : account.tags"
-                :key="tag.id + '-' + (tagOverflowMap[account.id] ? 'b' : 'a')"
-                class="account-tag"
-                :style="{ borderColor: tag.color, color: tag.color }"
-              >
-                {{ tag.name }}
-                <span
-                  class="account-tag-remove"
-                  title="从该账号移除此标签"
-                  @click.stop="handleRemoveAccountTag(account, tag)"
-                >×</span>
-              </span>
-            </div>
-          </div>
-          <TagPopover
-            :visible="tagPopoverVisible && tagPopoverAccountId === account.id"
-            :account-id="account.id"
-            :selected-tags="account.tags || []"
-            @update:visible="tagPopoverVisible = $event"
-            @changed="onTagChanged"
-          >
-            <button class="tag-add-btn" @click.stop="openTagPopover(account.id)">
-              <el-icon><Plus /></el-icon>
-            </button>
-          </TagPopover>
-        </div>
-
         <!-- 卡片底部：操作按钮 -->
         <div class="card-footer">
           <div class="card-actions">
@@ -248,6 +223,45 @@
             </button>
           </div>
         </div>
+        </div>
+        <div class="account-tags-row">
+          <span class="account-tags-label">标签:</span>
+          <div
+            v-if="account.tags && account.tags.length > 0"
+            :class="['account-tags-viewport', { 'is-overflow': tagOverflowMap[account.id] }]"
+          >
+            <div
+              class="account-tags-track"
+              :class="{ marquee: tagOverflowMap[account.id] }"
+            >
+              <span
+                v-for="tag in tagOverflowMap[account.id] ? [...account.tags, ...account.tags] : account.tags"
+                :key="tag.id + '-' + (tagOverflowMap[account.id] ? 'b' : 'a')"
+                class="account-tag"
+                :style="{ borderColor: tag.color, color: tag.color }"
+              >
+                {{ tag.name }}
+                <span
+                  class="account-tag-remove"
+                  title="从该账号移除此标签"
+                  @click.stop="handleRemoveAccountTag(account, tag)"
+                >×</span>
+              </span>
+            </div>
+          </div>
+          <TagPopover
+            :visible="tagPopoverVisible && tagPopoverAccountId === account.id"
+            :account-id="account.id"
+            :selected-tags="account.tags || []"
+            @update:visible="tagPopoverVisible = $event"
+            @changed="onTagChanged"
+          >
+            <button class="tag-add-btn" @click.stop="openTagPopover(account.id)">
+              <el-icon><Plus /></el-icon>
+            </button>
+          </TagPopover>
+        </div>
+
       </div>
     </div>
 
@@ -255,13 +269,16 @@
     <div v-else class="empty-state">
       <div class="empty-content">
         <el-icon class="empty-icon"><Folder /></el-icon>
-        <h3>{{ searchKeyword ? '未找到匹配账号' : '暂无账号数据' }}</h3>
-        <p>{{ searchKeyword ? '请尝试其他关键词搜索' : '点击上方"添加账号"开始绑定你的第一个平台账号' }}</p>
-        <el-button v-if="!searchKeyword" type="primary" @click="handleAddAccount">
+        <h3>{{ accountStore.accounts.length ? '未找到匹配账号' : '暂无账号数据' }}</h3>
+        <p>{{ accountStore.accounts.length ? '请调整平台、状态、标签或搜索条件' : '点击上方"添加账号"开始绑定你的第一个平台账号' }}</p>
+        <el-button v-if="!accountStore.accounts.length" type="primary" @click="handleAddAccount">
           <el-icon><Plus /></el-icon>
           添加账号
         </el-button>
       </div>
+    </div>
+
+      </section>
     </div>
 
     <!-- 添加/重新登录账号对话框 -->
@@ -286,13 +303,14 @@
       mode="account-check"
     />
 
-    <!-- 导入用户对话框：粘贴 cookie 字符串 → 后端 4 步进度 -->
+    <!-- 导入账号对话框：粘贴 cookie 字符串 → 后端 4 步进度 -->
     <el-dialog
       v-model="importDialogVisible"
       :show-close="!importStarted || importDone"
       :close-on-click-modal="false"
       :close-on-press-escape="false"
-      :width="importStarted ? '520px' : '660px'"
+      :width="importStarted ? '520px' : '800px'"
+      :style="{ background: '#fff', maxWidth: 'calc(100vw - 24px)' }"
       align-center
       class="import-account-dialog"
       @close="closeImportDialog"
@@ -301,7 +319,7 @@
         <div class="import-dialog-header">
           <div class="import-dialog-title">
             <el-icon class="title-icon"><Upload /></el-icon>
-            <span>导入用户账号</span>
+            <span>导入账号</span>
           </div>
           <div class="import-dialog-sub">通过 Cookie 字符串快速绑定已有平台账号</div>
         </div>
@@ -331,7 +349,7 @@
                 :class="['platform-card-flat', { 'is-selected': importForm.platformId === p.id }]"
                 @click="importForm.platformId = p.id"
               >
-                <div class="card-logo-wrap" :style="{ background: getPlatformBg(p.name) }">
+                <div class="card-logo-wrap">
                   <img
                     v-if="getPlatformLogo(p.name)"
                     :src="getPlatformLogo(p.name)"
@@ -478,6 +496,7 @@
 import { Ellipsis } from '@lucide/vue'
 import { ref, reactive, computed, watch, onMounted, onBeforeUnmount, nextTick, h } from 'vue'
 import { Refresh, Loading, Link, Plus, Edit, Delete, Check, Folder, Key, CollectionTag, Close, Upload, SuccessFilled, CircleCheckFilled, CircleCloseFilled, Position, InfoFilled, Select, Search, Clock } from '@/icons'
+import { CircleCheck, CircleAlert } from '@lucide/vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { accountApi } from '@/api/account'
 import { useAccountStore } from '@/stores/account'
@@ -576,6 +595,22 @@ async function handleRemoveAccountTag(account, tag) {
 
 const activeTab = ref('all')
 const searchKeyword = ref('')
+const statusFilter = ref('all')
+const sortOrder = ref('default')
+const statusOptions = computed(() => [
+  { value: 'all', label: '全部账号', tone: '', count: accountStore.accounts.length },
+  { value: '正常', label: '正常', tone: 'healthy', count: accountStore.accounts.filter(a => a.status === '正常').length },
+  { value: '异常', label: '异常', tone: 'unhealthy', count: accountStore.accounts.filter(a => a.status === '异常').length },
+  { value: '验证中', label: '待验证', tone: 'pending', count: accountStore.accounts.filter(a => a.status === '验证中').length },
+])
+const hasActiveFilters = computed(() => activeTab.value !== 'all' || statusFilter.value !== 'all' || searchKeyword.value || activeTagId.value || sortOrder.value !== 'default')
+const resetFilters = () => {
+  activeTab.value = 'all'
+  statusFilter.value = 'all'
+  searchKeyword.value = ''
+  activeTagId.value = null
+  sortOrder.value = 'default'
+}
 const currentPage = ref(1)
 const pageSize = ref(12)
 
@@ -585,8 +620,8 @@ const filterOptions = computed(() => {
     counts[a.platform] = (counts[a.platform] || 0) + 1
   })
   return [
-    { label: '全部', value: 'all', count: accountStore.accounts.length },
-    ...platformList.map(p => ({ label: p.name, value: p.name, count: counts[p.name] || 0 }))
+    { label: '全部', value: 'all', count: accountStore.accounts.length, abnormal: accountStore.accounts.filter(a => a.status === '异常').length },
+    ...platformList.map(p => ({ label: p.name, value: p.name, count: counts[p.name] || 0, abnormal: accountStore.accounts.filter(a => a.platform === p.name && a.status === '异常').length }))
   ].filter(opt => opt.value === 'all' || (opt.count && opt.count > 0))
 })
 
@@ -641,11 +676,6 @@ const getPlatformColor = (platform) => {
   return p?.color || '#2563eb'
 }
 
-const getPlatformBg = (platform) => {
-  const p = getPlatformByName(platform)
-  return p?.bgColor || 'rgba(139, 92, 246, 0.15)'
-}
-
 const getPlatformLogo = (platform) => {
   const p = getPlatformByName(platform)
   return p?.logo || null
@@ -682,9 +712,15 @@ const filteredAccounts = computed(() => {
   if (activeTagId.value) {
     accounts = accounts.filter(a => a.tags?.some(t => t.id === activeTagId.value))
   }
+  if (statusFilter.value !== 'all') accounts = accounts.filter(a => a.status === statusFilter.value)
   if (searchKeyword.value) {
     const keyword = searchKeyword.value.toLowerCase()
-    accounts = accounts.filter(a => a.name.toLowerCase().includes(keyword))
+    accounts = accounts.filter(a => [a.name, a.platformAccountId].some(value => String(value || '').toLowerCase().includes(keyword)))
+  }
+  if (sortOrder.value === 'name') return [...accounts].sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'zh-CN'))
+  if (sortOrder.value === 'status') {
+    const priority = { '异常': 0, '验证中': 1, '正常': 2 }
+    return [...accounts].sort((a, b) => (priority[a.status] ?? 3) - (priority[b.status] ?? 3))
   }
   return accounts
 })
@@ -716,7 +752,7 @@ const loginDialogVisible = ref(false)
 const loginMode = ref('add')        // 'add' | 'relogin'
 const reloginAccount = ref(null)
 
-// ── 导入用户（cookie 字符串）弹窗控制 ──────────────────────────
+// ── 导入账号（cookie 字符串）弹窗控制 ──────────────────────────
 const importDialogVisible = ref(false)
 const importSupportedPlatforms = ref([])  // [{id, key, name, letter}, ...]
 // 平台搜索关键词（导入弹窗左侧）
@@ -1269,7 +1305,7 @@ const submitAccountForm = () => {
       }
     }
 
-    /* 导入用户：次级按钮风格，不抢主按钮的视觉权重 */
+    /* 导入账号：次级按钮风格，不抢主按钮的视觉权重 */
     .add-btn.import-btn {
       background: rgba($overlay-rgb, 0.06);
       border: 1px solid rgba($overlay-rgb, 0.18);
@@ -1466,11 +1502,6 @@ const submitAccountForm = () => {
     }
 
     // Platform-specific accent colors
-    &.platform-douyin:hover { border-color: rgba($platform-douyin, 0.5); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba($platform-douyin, 0.15); }
-    &.platform-kuaishou:hover { border-color: rgba($platform-kuaishou, 0.5); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba($platform-kuaishou, 0.15); }
-    &.platform-channels:hover { border-color: rgba($platform-channels, 0.5); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba($platform-channels, 0.15); }
-    &.platform-xiaohongshu:hover { border-color: rgba($platform-xiaohongshu, 0.5); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba($platform-xiaohongshu, 0.15); }
-    &.platform-bilibili:hover { border-color: rgba($platform-bilibili, 0.5); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3), 0 0 20px rgba($platform-bilibili, 0.15); }
 
     .card-body {
       display: flex;
@@ -2054,7 +2085,7 @@ const submitAccountForm = () => {
   50% { opacity: 0.4; }
 }
 
-/* ── 导入用户弹窗 ─────────────────────────────────────── */
+/* ── 导入账号弹窗 ─────────────────────────────────────── */
 .import-account-dialog {
   /* 紧凑化 dialog body / header / footer 间距 */
   :deep(.el-dialog__header) {
@@ -2074,25 +2105,25 @@ const submitAccountForm = () => {
       display: flex;
       align-items: center;
       gap: 8px;
-      font-size: 16px;
-      font-weight: 600;
+      font-size: 22px;
+      font-weight: 700;
       color: $text-primary;
       .title-icon {
-        font-size: 18px;
+        font-size: 24px;
         color: $brand-start;
       }
     }
     .import-dialog-sub {
-      margin-top: 4px;
-      font-size: 12px;
+      margin-top: 8px;
+      font-size: 14px;
       color: $text-muted;
     }
   }
 
   .import-form-split {
     display: grid;
-    grid-template-columns: 240px 1fr;
-    gap: 16px;
+    grid-template-columns: minmax(200px, 2fr) minmax(0, 3fr);
+    gap: 24px;
     min-height: 260px;
 
     .split-left,
@@ -2109,7 +2140,7 @@ const submitAccountForm = () => {
         flex-shrink: 0;
       }
       .platform-search :deep(.el-input__wrapper) {
-        background: $bg-base;
+        background: #fff;
         box-shadow: 0 0 0 1px rgba($overlay-rgb, 0.1) inset;
         border-radius: 8px;
         padding: 4px 12px;
@@ -2134,8 +2165,8 @@ const submitAccountForm = () => {
       align-items: center;
       gap: 6px;
       margin-bottom: 8px;
-      font-size: 12.5px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 700;
       color: $text-primary;
       flex-shrink: 0;
 
@@ -2168,8 +2199,11 @@ const submitAccountForm = () => {
       display: flex;
       align-items: center;
       gap: 9px;
-      padding: 7px 10px;
-      background: $bg-surface;
+      padding: 12px 14px;
+      min-height: 60px;
+      flex-shrink: 0;
+      box-sizing: border-box;
+      background: #fff;
       border: 1px solid $border;
       border-radius: $radius-sm;
       cursor: pointer;
@@ -2177,8 +2211,8 @@ const submitAccountForm = () => {
       position: relative;
 
       .card-logo-wrap {
-        width: 26px;
-        height: 26px;
+        width: 32px;
+        height: 32px;
         border-radius: 6px;
         display: flex;
         align-items: center;
@@ -2186,13 +2220,13 @@ const submitAccountForm = () => {
         flex-shrink: 0;
 
         .card-logo {
-          width: 20px;
-          height: 20px;
+          width: 32px;
+          height: 32px;
           border-radius: 4px;
           object-fit: contain;
         }
         .card-letter {
-          font-size: 13px;
+          font-size: 15px;
           font-weight: 700;
         }
       }
@@ -2204,8 +2238,8 @@ const submitAccountForm = () => {
         flex-direction: column;
 
         .card-name {
-          font-size: 13px;
-          font-weight: 600;
+          font-size: 15px;
+          font-weight: 700;
           color: $text-primary;
           white-space: nowrap;
           overflow: hidden;
@@ -2224,13 +2258,13 @@ const submitAccountForm = () => {
       }
 
       &:hover {
-        background: rgba($brand-start, 0.06);
-        border-color: $border-active;
+        background: #fafafa;
+        border-color: #b9c2be;
       }
 
       &.is-selected {
-        background: rgba($brand-start, 0.08);
-        border-color: $brand-start;
+        background: #f1f2f3;
+        border-color: #bcc5c0;
 
         .card-meta {
           color: $brand-start;
@@ -2251,10 +2285,10 @@ const submitAccountForm = () => {
     }
     .import-textarea :deep(textarea) {
       font-family: var(--font-family);
-      font-size: 12.5px;
+      font-size: 14px;
       line-height: 1.6;
       padding: 12px;
-      background: $bg-base;
+      background: #fff;
       border: 1px solid rgba($overlay-rgb, 0.1);
       border-radius: 8px;
       color: $text-primary;
@@ -2263,9 +2297,10 @@ const submitAccountForm = () => {
       min-height: 220px;
 
       &:focus {
-        background: $bg-base;
-        border-color: $brand-start;
-        box-shadow: none;
+        background: #fff;
+        border-color: #8c9b94;
+        box-shadow: 0 0 0 3px rgb(100 117 111 / 10%);
+        outline: none;
       }
       &::placeholder {
         color: rgba($overlay-rgb, 0.25);
@@ -2278,12 +2313,12 @@ const submitAccountForm = () => {
       gap: 6px;
       margin-top: 8px;
       padding: 7px 9px;
-      background: rgba($brand-start, 0.05);
-      border: 1px solid rgba($brand-start, 0.15);
+      background: #fff;
+      border: 0;
       border-radius: 6px;
-      font-size: 11px;
-      color: $text-muted;
-      line-height: 1.5;
+      font-size: 12px;
+      color: $text-secondary;
+      line-height: 1.7;
 
       .el-icon {
         color: $brand-start;
@@ -2291,6 +2326,16 @@ const submitAccountForm = () => {
         margin-top: 1px;
       }
     }
+  }
+
+  :deep(.el-dialog__body) { max-height: calc(100dvh - 220px); overflow-y: auto; }
+  .platform-search :deep(.el-input__inner:focus-visible) { outline: none; }
+  .platform-search :deep(.el-input__wrapper:focus-within) { box-shadow: 0 0 0 1px #8c9b94 inset; }
+  :deep(.el-dialog__footer .el-button:not(.el-button--primary)) { background: #fff; }
+  @media (max-width: 600px) {
+    .import-form-split { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+    .import-form-split .platform-list { max-height: 190px; }
+    .import-form-split .import-textarea :deep(textarea) { min-height: 180px; }
   }
 
   /* ── 进度阶段 ─────────────────────────────────────── */
@@ -2544,5 +2589,224 @@ const submitAccountForm = () => {
 .fade-up-leave-to {
   opacity: 0;
   transform: translateY(-12px);
+}
+</style>
+
+<style lang="scss" scoped>
+.account-management {
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - 96px);
+  min-height: 0;
+  padding: 12px 16px 0;
+  overflow: hidden;
+  .account-filter-panel { background: #fff; border-radius: 18px; padding: 18px 20px; margin-bottom: 16px; flex-shrink: 0; }
+  .page-header { margin: 0 0 18px; padding: 0; border: 0; background: transparent; }
+  .search-bar { margin: 0; padding: 0; background: transparent; border: 0; display: flex; flex-wrap: wrap; gap: 10px; }
+  .search-input { width: 280px; flex: 0 1 280px; }
+  .status-filter { width: 132px; }
+  .tag-filter-bar { margin: 14px 0 0; padding: 0; }
+  .account-workspace { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 8fr); gap: 16px; align-items: stretch; flex: 1; min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  .account-platform-sidebar { background: #fff; border-radius: 18px; padding: 16px 12px; min-width: 0; min-height: 0; overflow-y: auto; }
+  .account-platform-sidebar h2 { font-size: 14px; margin: 0 10px 16px; font-weight: 700; }
+  .platform-tabs { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; background: transparent; border: 0; }
+  .tab-item { width: 100%; display: flex; align-items: center; gap: 9px; padding: 11px 10px; border: 0; border-radius: 10px; background: transparent; color: #616873; }
+  .tab-item.active { background: #ededed; color: #17191d; box-shadow: none; }
+  .tab-label { flex: 1; text-align: left; }
+  .tab-count { background: transparent; color: inherit; }
+  .filter-platform-icon { width: 22px; height: 22px; object-fit: contain; border-radius: 5px; }
+  .account-list-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+  .account-list-heading { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; padding: 0 4px; flex-shrink: 0; }
+  .account-list-heading h2 { font-size: 15px; margin: 0; }
+  .account-list-heading > span { color: #858b95; font-size: 12px; }
+  .account-grid { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0 4px 4px 0; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+  .account-card { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); grid-template-areas: 'identity summary' 'tags summary'; gap: 6px 12px; padding: 14px 16px; flex-shrink: 0; background: #fff; border: 0; border-radius: 16px; }
+  .account-summary-right { grid-area: summary; display: grid; grid-template-columns: minmax(0, 1fr) 140px; grid-template-areas: 'stats actions'; gap: 14px; align-items: center; min-width: 0; }
+  .account-card .card-body .user-info { width: 0; flex: 1; }
+  .account-card:hover { transform: none; box-shadow: none; }
+  .account-card::before { display: none; }
+  .account-card .card-body { grid-area: identity; margin: 0; align-items: flex-start; min-width: 0; }
+  .account-card .card-body .user-avatar { width: 44px; height: 44px; border: 0; }
+  .account-card .user-info { min-width: 0; }
+  .account-identity-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .account-card .card-body .user-info .user-name { font-size: 15px; font-weight: 800; max-width: 100%; }
+  .identity-platform-icon { width: 20px; height: 20px; object-fit: contain; border-radius: 4px; }
+  .platform-name, .account-identifier { font-size: 12px; color: #757d89; }
+  .account-identifier { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .account-description { margin: 0; font-size: 12px; line-height: 20px; color: #616873; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .account-card .account-stats-row { grid-area: stats; margin: 0; align-self: center; background: transparent; border: 0; padding: 0; min-height: 0; }
+  .account-card .account-stats-row .stat-block { background: #f2f5fa; border: 0; min-height: 76px; padding: 8px 5px; border-radius: 10px; gap: 3px; }
+  .account-card .account-stats-row .stat-icon-wrap { display: flex; width: 22px; height: 22px; margin: 0; background: transparent; color: #425b80; }
+  .account-card .account-stats-row .stat-icon-wrap svg { width: 18px; height: 18px; stroke-width: 1.8; }
+  .account-card .account-stats-row .stat-block-follow { background: #edf6f3; }
+  .account-card .account-stats-row .stat-block-follow .stat-icon-wrap { color: #357460; }
+  .account-card .account-stats-row .stat-block-like { background: #fcf1f0; }
+  .account-card .account-stats-row .stat-block-like .stat-icon-wrap { color: #a35757; }
+  .account-card .account-stats-row .stat-value { color: #17191d; font-size: 20px; font-weight: 800; }
+  .account-card .account-stats-row .stat-label { color: #757d89; font-size: 12px; }
+  .account-card .account-tags-row { grid-area: tags; margin: 0; padding: 0 0 0 56px; border: 0; min-width: 0; }
+  .account-card .card-footer { grid-area: actions; padding: 0; margin: 0; border: 0; align-self: center; }
+  .account-card .card-footer .card-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .account-card .card-footer .action-btn { margin: 0; padding: 7px 4px; font-size: 12px; white-space: nowrap; }
+  .account-card .card-footer .action-btn:is(.check, .login, .sync, .creator, .delete) { background: transparent; color: #616873; border: 1px solid transparent; font-weight: 600; }
+  .account-card .card-footer .action-btn:is(.check, .login, .sync, .creator, .delete):hover:not(:disabled) { background: #eceff3; color: #20242b; box-shadow: none; transform: none; }
+  .account-card .card-footer .action-btn.delete:hover:not(:disabled) { color: #dc2626; background: #fff1f2; }
+  .account-card .account-stats-row .stat-block-empty { background: transparent; border: 0; padding: 4px; font-size: 12px; }
+  .account-card .account-stats-row .stat-block-more { background: #f4f4f5; }
+  .account-card .card-footer { border-left: 1px solid #eef0f3; padding-left: 10px; }
+  .account-card .card-footer .action-btn.sync { color: #2563eb; background: #f2f6ff; }
+  .empty-state { background: #fff; border-radius: 16px; }
+  .platform-tabs .tab-item { min-height: 76px; padding: 14px 12px; gap: 12px; background: #f8f9fa; border: 1px solid transparent; text-align: left; }
+  .platform-tabs .tab-item.active, .platform-tabs .tab-item.active:hover { background: #ededed; color: #20242b; border-color: transparent; box-shadow: none; }
+  .platform-tabs .tab-item:hover { background: #f0f2f5; }
+  .platform-tabs .tab-item .filter-platform-icon, .platform-tabs .tab-item > .el-icon { width: 30px; height: 30px; font-size: 26px; flex-shrink: 0; }
+  .platform-filter-copy { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+  .platform-tabs .tab-item .tab-label { font-size: 16px; font-weight: 800; color: #252a32; }
+  .platform-filter-description { font-size: 11px; font-weight: 500; line-height: 1.5; color: #7a8290; }
+  .account-card .account-stats-row .stat-block.stat-block { display: grid; grid-template-columns: 24px minmax(0, 1fr); grid-template-areas: 'icon value' 'icon label'; align-content: center; align-items: center; justify-items: start; gap: 6px 8px; padding: 12px 10px; min-height: 78px; }
+  .account-card .account-stats-row .stat-block.stat-block .stat-icon-wrap { grid-area: icon; width: 24px; height: 28px; border-radius: 0; background: transparent; color: #526b8a; margin: 0; }
+  .account-card .account-stats-row .stat-block.stat-block .stat-icon-wrap svg { width: 22px; height: 22px; }
+  .account-card .account-stats-row .stat-block.stat-block .stat-value { grid-area: value; margin: 0; line-height: 1.15; }
+  .account-card .account-stats-row .stat-block.stat-block .stat-label { grid-area: label; width: 100%; margin: 0; font-size: 11px; line-height: 1.4; white-space: normal; overflow: visible; text-align: left; }
+  .account-card .account-stats-row .stat-block.stat-block-follow .stat-icon-wrap { color: #367968; }
+  .account-card .account-stats-row .stat-block.stat-block-like .stat-icon-wrap { color: #a65c6a; }
+  .account-card .card-footer .action-btn:is(.check, .creator) { background: #eef1f5; color: #536174; }
+  .account-card .card-footer .action-btn.sync { background: #eaf1ff; color: #3165c7; }
+  .account-card .card-footer .action-btn.login { background: #fff3e2; color: #956019; }
+  .account-card .card-footer .action-btn.delete { background: #fbefef; color: #a85d64; }
+  .account-card .card-footer .action-btn { min-height: 34px; border-radius: 8px; }
+  .account-platform-tag, .account-status-tag { display: inline-flex; align-items: center; justify-content: center; height: 26px; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; font-size: 12px; font-weight: 600; line-height: 1; white-space: nowrap; box-sizing: border-box; }
+  .account-platform-tag { background: color-mix(in srgb, var(--platform-color) 9%, white); color: var(--platform-color); }
+  .account-status-tag { gap: 5px; }
+  .account-status-tag svg { flex-shrink: 0; }
+  .account-status-tag.normal { color: #079447; background: #e8faef; }
+  .account-status-tag.pending { color: #777; background: #f3f4f5; }
+  .account-status-tag.error { color: #b45309; background: #fff7ed; }
+  .filter-health-error { color: #e33d50; font-weight: 700; }
+  .filter-health-normal { color: #139c68; font-weight: 600; }
+  .account-card .account-stats-row .stat-block.stat-block { display: grid; grid-template-columns: 18px max-content; grid-template-areas: 'icon value' 'label label'; justify-content: center; justify-items: center; flex: 1 1 80px; background: transparent; border: 0; border-radius: 0; min-height: 56px; padding: 4px 8px; gap: 6px; }
+  .account-card .account-stats-row .stat-block.stat-block-follow { background: transparent; }
+  .account-card .account-stats-row .stat-block.stat-block-like { background: transparent; }
+  .account-card .account-stats-row .stat-block.stat-block-more { background: transparent; }
+  .account-card .account-stats-row .stat-block.stat-block .stat-value { color: #171b23; font-size: 22px; font-weight: 900; font-variant-numeric: tabular-nums; letter-spacing: -0.4px; }
+  .account-card .account-stats-row .stat-block.stat-block .stat-label { color: #677080; font-weight: 600; line-height: 1.5; }
+  .account-card .account-stats-row .stat-block.stat-block .stat-icon-wrap { opacity: .85; }
+  .account-list-panel { container-type: inline-size; container-name: account-list; }
+  .account-card .account-stats-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 0; }
+  .account-card .account-stats-row .stat-block.stat-block:first-child { padding-left: 8px; }
+  .account-card .account-stats-row .stat-block.stat-block + .stat-block { border-left: 1px solid #e2e6eb; }
+  .account-card .account-stats-row .stat-block.stat-block:hover { background: transparent; box-shadow: none; transform: none; }
+  .account-card .account-stats-row .stat-block.stat-block .stat-label { width: auto; white-space: nowrap; text-align: center; }
+  .account-card .account-stats-row .stat-block.stat-block .stat-icon-wrap { width: 18px; height: 22px; flex-shrink: 0; }
+  .account-card .account-stats-row .stat-block.stat-block .stat-icon-wrap svg { width: 18px; height: 18px; }
+  .account-card .account-stats-row .stat-block.stat-block .stat-value { white-space: nowrap; font-size: clamp(18px, 2cqi, 22px); }
+  .account-card .account-stats-row .stat-block.stat-block .stat-label { overflow-wrap: normal; word-break: keep-all; }
+  .platform-filter-description { display: flex; flex-wrap: wrap; column-gap: 3px; }
+  .filter-health-error, .filter-health-normal { white-space: nowrap; }
+  .search-bar > .el-button { margin-left: 0; }
+  .page-header .header-content { align-items: flex-start; gap: 16px; }
+  .page-header .header-text h1 { font-size: 24px; margin: 0 0 10px; }
+  .account-health-filters { display: flex; flex-wrap: wrap; gap: 6px; }
+  .health-filter { display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 6px; padding: 5px 8px; background: transparent; color: #687180; font: inherit; font-size: 12px; cursor: pointer; }
+  .health-filter strong { font-size: 14px; color: #20242b; font-weight: 800; }
+  .health-filter.healthy { color: #139c68; }
+  .health-filter.unhealthy { color: #e33d50; }
+  .health-filter.selected { background: #f0f2f5; color: #20242b; }
+  .health-filter.healthy.selected { background: #e8faef; color: #079447; }
+  .health-filter.unhealthy.selected { background: #fff0f2; color: #e33d50; }
+  .health-filter:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+  .search-bar { align-items: center; }
+  .sort-filter { width: 150px; }
+  .toolbar-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+  .toolbar-actions > .el-button { margin-left: 0; }
+  .account-filter-panel .search-bar {
+    --el-color-primary: #64756f;
+    --el-border-color-hover: #aeb8b4;
+  }
+  .account-filter-panel .search-bar :deep(.el-input__wrapper),
+  .account-filter-panel .search-bar :deep(.el-select__wrapper) {
+    background: #fff;
+    border: 1px solid #e1e5e3;
+    border-radius: 9px;
+    box-shadow: none;
+    transition: border-color .18s ease, box-shadow .18s ease;
+  }
+  .account-filter-panel .search-bar :deep(.el-input__wrapper:hover),
+  .account-filter-panel .search-bar :deep(.el-select__wrapper:hover) { border-color: #b9c2be; }
+  .account-filter-panel .search-bar :deep(.el-input__wrapper.is-focus),
+  .account-filter-panel .search-bar :deep(.el-select__wrapper.is-focused),
+  .account-filter-panel .search-bar :deep(.el-input__wrapper:focus-within),
+  .account-filter-panel .search-bar :deep(.el-select__wrapper:focus-within) {
+    border-color: #8c9b94;
+    box-shadow: 0 0 0 3px rgb(100 117 111 / 10%);
+    outline: none;
+  }
+  .account-filter-panel .search-bar :deep(input:focus-visible) { outline: none; }
+  .account-filter-panel .search-bar .el-button,
+  .account-filter-panel .header-actions .import-btn {
+    background: #fff;
+    border-color: #e1e5e3;
+    color: #525d59;
+    box-shadow: none;
+  }
+  .account-filter-panel .search-bar .el-button:hover:not(:disabled),
+  .account-filter-panel .header-actions .import-btn:hover:not(:disabled) {
+    background: #fff;
+    border-color: #9baaa3;
+    color: #263e33;
+  }
+  .account-filter-panel .search-bar .el-button:focus-visible,
+  .platform-tabs .tab-item:focus-visible { outline: 2px solid #82988d; outline-offset: 2px; }
+
+
+  @container account-list (max-width: 900px) {
+    .account-card { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'identity' 'tags' 'summary'; gap: 10px; }
+    .account-summary-right { grid-template-columns: minmax(0, 1fr) 150px; }
+    .account-card .card-body .user-info { width: auto; }
+  }
+  @container account-list (max-width: 560px) {
+    .account-summary-right { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'stats' 'actions'; gap: 10px; }
+    .account-card .card-footer { border: 0; padding: 0; }
+    .account-card .card-footer .card-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    .account-card .card-footer .action-btn { min-height: 40px; }
+    .account-card .account-tags-row { padding-left: 0; }
+  }
+  @container account-list (max-width: 360px) {
+    .account-card { padding: 12px; }
+    .account-card .card-footer .card-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .account-identity-heading { gap: 5px; }
+    .account-status-tag { font-size: 11px; padding-inline: 6px; }
+  }
+  @media (max-width: 1100px) {
+    .account-workspace { grid-template-columns: minmax(160px, 2fr) minmax(0, 8fr); gap: 12px; }
+    .page-header .header-content { flex-wrap: wrap; gap: 12px; }
+    .search-input { flex: 1 1 220px; width: auto; }
+  }
+  @media (max-width: 760px) {
+    height: auto;
+    min-height: calc(100dvh - 80px);
+    overflow: visible;
+    padding: 0;
+    .account-filter-panel { padding: 16px; }
+    .page-header .header-text h1 { font-size: 22px; }
+    .page-header .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .page-header .header-actions .el-button { margin-left: 0; }
+    .search-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .search-input { grid-column: 1 / -1; width: 100%; }
+    .sort-filter { width: 100%; }
+    .toolbar-actions { grid-column: 1 / -1; margin-left: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+    .toolbar-actions > .el-button { padding-inline: 4px; min-height: 38px; }
+    .search-bar > .el-button { min-width: 0; padding-inline: 8px; min-height: 38px; }
+    .tag-filter-bar { flex-wrap: wrap; }
+    .account-workspace { display: flex; flex-direction: column; gap: 14px; }
+    .account-platform-sidebar { width: 100%; box-sizing: border-box; padding: 10px; overflow: hidden; }
+    .account-platform-sidebar h2 { display: none; }
+    .platform-tabs { flex-direction: row; overflow-x: auto; scrollbar-width: thin; padding-bottom: 4px; }
+    .platform-tabs .tab-item { width: auto; min-width: 166px; flex-shrink: 0; min-height: 68px; padding: 10px; }
+    .account-list-panel { width: 100%; overflow: visible; }
+    .account-grid { flex: auto; overflow: visible; padding: 0; }
+    .empty-state { min-height: 180px; margin-bottom: 0; }
+    .empty-state .empty-content { padding: 24px 12px; }
+  }
 }
 </style>

@@ -1,7 +1,50 @@
 <template>
-  <div class="publish-center">
+  <div class="publish-center" :class="{ 'template-mode': xhsTemplateMode }">
+    <PublishTemplate v-if="xhsTemplateMode" :form="form" :video="currentVideoData" :cover="coverPortraitActiveCover || coverLandscapeActiveCover"
+      :upload="templateUpload" :account-name="selectedAccountId ? getAccountName(selectedAccountId) : ''"
+      :can-publish="publishAccountIds.size > 0 && (!templateScheduleEnabled || !!form.scheduleTime)" :submitting="batchSubmitting"
+      @upload="uploadTemplateVideo" @library="selectFromLibrary('video')" @remove="removeTemplateVideo"
+      @save="saveDraft" @publish="startBatchPublish" @advanced="xhsTemplateMode = false">
+      <template #account>
+        <el-select :model-value="selectedAccountId" placeholder="选择小红书账号" :disabled="templateUpload?.status === 'uploading'" @change="selectTemplateAccount" style="width: 220px; max-width: 100%">
+          <el-option v-for="account in xhsTemplateAccounts" :key="account.id" :label="account.name" :value="account.id" />
+        </el-select>
+        <router-link v-if="!xhsTemplateAccounts.length" to="/account-management">添加账号</router-link>
+      </template>
+      <template #cover>
+        <div class="template-cover-row">
+          <button class="template-cover-primary" :disabled="!currentVideoData" @click="openCoverEditor('portrait', coverPortraitActiveRatio)">
+            <img v-if="coverPortraitActiveCover?.url" :src="coverPortraitActiveCover.url" alt="当前封面" />
+            <Picture v-else :size="32" /><span>{{ isCoverCropping ? '正在生成封面…' : '编辑封面' }}</span>
+          </button>
+          <div class="template-cover-help"><strong>推荐视频画面</strong>
+            <div v-if="landscapeCoverFrames.length" class="template-frame-list"><button v-for="frame in landscapeCoverFrames.slice(0, 3)" :key="frame.seconds" :disabled="templateFrameSaving" @click="selectTemplateFrame(frame.seconds)"><img :src="frameApi.getFrameImageUrl(currentVideoData.id, frame.seconds, true)" :alt="`第 ${frame.seconds} 秒画面`" /></button></div>
+            <p v-else>上传后自动提取画面，也可以上传自定义封面</p><el-button :disabled="!currentVideoData" @click="openCoverEditor('portrait', coverPortraitActiveRatio)">选择视频帧</el-button><el-button @click="selectFromLibrary('cover', 'portrait')">从素材库选择</el-button></div>
+        </div>
+      </template>
+      <template #collection>
+        <RemoteSearchSelect v-if="selectedAccountId" v-model="form.collectionName" :data="form.collectionData" :fetcher="fetchXhsCollections" :field-map="xhsCollectionFieldMap" search-mode="frontend" empty-behavior="load-all" placeholder="选择合集" @change="handleXhsCollectionChange" />
+        <span v-else>请先选择账号</span>
+      </template>
+      <template #declaration>
+        <div class="template-setting-row"><span>原创声明</span><el-switch v-model="form.isOriginal" :disabled="form.xhsSourceType === 'repost'" /></div>
+        <el-select v-model="form.aiContent" placeholder="添加内容类型声明" clearable>
+          <el-option v-for="option in xhsDeclarationOptions" :key="option.value" :label="option.label" :value="option.value" />
+        </el-select>
+        <template v-if="form.aiContent === '内容来源声明'">
+          <el-radio-group v-model="form.xhsSourceType"><el-radio value="self">自主拍摄</el-radio><el-radio value="repost">来源转载</el-radio></el-radio-group>
+          <template v-if="form.xhsSourceType === 'self'"><XhsPoiSelect :account-id="selectedAccountId" v-model="form.xhsShootLocation" :data="form.xhsShootLocationData" @change="val => handleXhsPoiChange('xhsShootLocation', val)" /><el-date-picker v-model="form.xhsShootDate" type="date" value-format="YYYY-MM-DD" placeholder="拍摄日期" :disabled-date="date => date > new Date()" /></template>
+          <el-input v-if="form.xhsSourceType === 'repost'" v-model="form.xhsRepostSource" placeholder="请输入转载来源" />
+        </template>
+      </template>
+      <template #schedule>
+        <div class="template-setting-row"><span>定时发布</span><el-switch v-model="templateScheduleEnabled" /></div>
+        <el-date-picker v-if="templateScheduleEnabled" v-model="form.scheduleTime" type="datetime" value-format="YYYY-MM-DD HH:mm:ss" placeholder="选择发布时间" :disabled-date="scheduleDisabledDate" :disabled-hours="() => scheduleDisabledHours('scheduleTime')" :disabled-minutes="h => scheduleDisabledMinutes('scheduleTime', h)" />
+      </template>
+    </PublishTemplate>
     <!-- ========== LEFT SIDEBAR ========== -->
     <AccountSidebar
+      v-show="!xhsTemplateMode"
       :mode="'edit'"
       :account-groups="accountGroups"
       :total-count="totalCount"
@@ -17,7 +60,7 @@
     />
 
     <!-- ========== RIGHT MAIN AREA ========== -->
-    <main class="publish-main">
+    <main v-show="!xhsTemplateMode" class="publish-main">
       <div class="main-body">
       <!-- Left: form + content -->
       <div class="main-form-col">
@@ -25,6 +68,7 @@
       <div class="main-header">
         <div class="header-left">
           <span class="page-title">发布视频</span>
+          <el-button v-if="selectedPlatform === 'xiaohongshu' && videoQueue.length <= 1 && [...publishAccountIds].every(id => xhsTemplateAccounts.some(account => account.id === id))" @click="xhsTemplateMode = true">小红书模板</el-button>
           <span
             v-if="currentPlatformConfig"
             class="platform-tag"
@@ -115,15 +159,7 @@
             </div>
           </div>
 
-          <CoverEditorDialog
-            ref="coverEditorRef"
-            :orientation="coverEditOrientation"
-            :video-landscape="editorSource.videoLandscape"
-            :video-portrait="editorSource.videoPortrait"
-            :cover-primary="editorSource.coverPrimary"
-            :cover-secondary="editorSource.coverSecondary"
-            @cover-saved="onCoverSaved"
-          />
+
         </div>
 
         <!-- Divider -->
@@ -805,6 +841,15 @@
       </div><!-- /main-body -->
     </main>
 
+          <CoverEditorDialog
+            ref="coverEditorRef"
+            :orientation="coverEditOrientation"
+            :video-landscape="editorSource.videoLandscape"
+            :video-portrait="editorSource.videoPortrait"
+            :cover-primary="editorSource.coverPrimary"
+            :cover-secondary="editorSource.coverSecondary"
+            @cover-saved="onCoverSaved"
+          />
     <!-- ========== DIALOGS ========== -->
 
     <!-- Account Selection Dialog -->
@@ -817,6 +862,8 @@
 
     <!-- Video Upload Dialog -->
     <MaterialUploader
+      ref="templateUploader"
+      @progress="templateUpload = $event"
       v-model="videoUploadDialogVisible"
       accept="video/*"
       :max-size="null"
@@ -929,8 +976,9 @@ import { getFileUrl } from '@/utils/storage'
 import { http } from '@/utils/request'
 import { accountApi } from '@/api/account'
 import { platformList, getPlatformByKey, platformKeyToId, platformNameToKey } from '@/config/platforms'
-import { validateVideoForPlatform, validateTitleForPlatform, validateDescForPlatform, countCharsWithEmoji } from '@/config/videoLimits'
+import { VIDEO_LIMITS, validateVideoForPlatform, validateTitleForPlatform, validateDescForPlatform, countCharsWithEmoji } from '@/config/videoLimits'
 
+import PublishTemplate from '@/components/publish/PublishTemplate.vue'
 import AccountSidebar from '@/components/AccountSidebar.vue'
 import AccountSelectDialog from '@/components/AccountSelectDialog.vue'
 import BatchSetDialog from '@/components/BatchSetDialog.vue'
@@ -978,9 +1026,53 @@ appStore.loadAutoSaveSettings()
 const route = useRoute()
 const router = useRouter()
 
+// The focused template uses the same draft, upload and publish state as the multi-platform editor.
+const xhsTemplateMode = ref(!route.query.draft && route.query.mode !== 'multi')
+const templateUploader = ref(null)
+const templateUpload = ref(null)
+const templateFrameSaving = ref(false)
+async function selectTemplateFrame(seconds) {
+  const materialId = currentVideoData.value?.id
+  if (!materialId || templateFrameSaving.value) return
+  const target = currentEditTarget.value
+  templateFrameSaving.value = true
+  try {
+    const { data } = await http.post('/api/frames/save-cover', { material_id: materialId, seconds })
+    if (currentVideoData.value?.id !== materialId) return
+    for (const [field, key] of [['coverPortrait', 'portrait_34'], ['coverPortrait916', 'portrait_916'], ['coverLandscape', 'landscape_43'], ['coverLandscape169', 'landscape_169']]) {
+      const cover = data?.[key]
+      if (cover) target[field] = { id: cover.id, name: cover.original_filename, url: getFileUrl(cover.stored_path), stored_path: cover.stored_path, size: cover.file_size, type: cover.mime_type }
+    }
+  } catch { ElMessage.error('封面设置失败，请重试') }
+  finally { templateFrameSaving.value = false }
+}
+const templateScheduleEnabled = ref(false)
+const xhsTemplateAccounts = computed(() => accountStore.accounts.filter(a => a.platform === '小红书' && !appStore.isPlatformDisabled('xiaohongshu')))
+const xhsDeclarationOptions = getPlatformByKey('xiaohongshu').settingsFields.find(field => field.key === 'aiContent').options
+function selectTemplateAccount(id) {
+  const account = xhsTemplateAccounts.value.find(item => item.id === id)
+  if (!account) return
+  publishAccountIds.clear()
+  publishAccountIds.add(id)
+  selectAccount(account, { key: 'xiaohongshu' })
+}
+function uploadTemplateVideo(file) {
+  if (file.size > VIDEO_LIMITS.xiaohongshu.maxSize) {
+    ElMessage.warning('视频文件不能超过 20 GB')
+    return
+  }
+  if (!file.type.startsWith('video/') && !/\.(mp4|mov|mkv|avi|webm|m4v)$/i.test(file.name)) {
+    ElMessage.warning('请选择视频文件')
+    return
+  }
+  videoUploadTarget.value = 'landscape'
+  templateUploader.value?.uploadFile(file)
+}
+function removeTemplateVideo() { clearVideo(); landscapeFrames.value = []; portraitFrames.value = []; templateUpload.value = null }
+
 // ========== Left Sidebar State ==========
 const expandedGroups = ref(new Set())
-const selectedPlatform = ref(null)
+const selectedPlatform = ref(xhsTemplateMode.value ? 'xiaohongshu' : null)
 const selectedAccountId = ref(null)
 
 const accountGroups = computed(() => {
@@ -1379,6 +1471,9 @@ function hasAccountOverride(accountId) {
 }
 
 const form = reactive({})
+watch(templateScheduleEnabled, value => { if (!value) form.scheduleTime = '' })
+watch(() => form.scheduleTime, value => { if (value) templateScheduleEnabled.value = true })
+
 
 // 媒体字段由 currentEditTarget 直接管理（写入 commonConfig / platformOverrides / accountOverrides），
 // 不应该出现在 form 里。否则 watch(form) 的 diff 会把它们当成账号级差异写回 accountOverrides，
@@ -2493,6 +2588,7 @@ async function fetchAutoCovers(materialId, onStage) {
       await new Promise(r => setTimeout(r, 2500))
     }
     if (!frames.length) return null
+    if (currentVideoData.value?.id === materialId && xhsTemplateMode.value) landscapeFrames.value = pickRecommendedFrames(frames, 3)
     const pick = pickAutoCoverFrame(frames)
     if (!pick || pick.seconds === undefined || pick.seconds === null) return null
     onStage?.('saving')
@@ -2824,6 +2920,7 @@ async function saveDraft() {
     syncCurrentIntoQueue()
     const draftData = {
       version: 2,
+      editorTemplate: xhsTemplateMode.value ? 'xiaohongshu' : 'multi',
       currentIndex: currentVideoIndex.value,
       videos: videoQueue.value.map(v => JSON.parse(JSON.stringify(v))),
     }
@@ -2866,6 +2963,7 @@ async function restoreDraft(draftId) {
     currentVideoIndex.value = currentIndex
     applyVideoSnapshot(videoQueue.value[currentIndex])
 
+    xhsTemplateMode.value = dd.editorTemplate === 'xiaohongshu' && videosData.length === 1 && selectedPlatform.value === 'xiaohongshu'
     currentDraftId.value = draftId
 
     // 视频已不区分横竖版：只对当前视频抽帧一次（横版优先，没有才竖版），
@@ -2909,7 +3007,12 @@ onMounted(async () => {
 
   const draftId = route.query.draft
   if (draftId) {
-    restoreDraft(Number(draftId))
+    await restoreDraft(Number(draftId))
+  }
+  if (!draftId && xhsTemplateMode.value) {
+    selectedPlatform.value = 'xiaohongshu'
+    publishAccountIds.clear()
+    if (xhsTemplateAccounts.value.length) selectTemplateAccount(xhsTemplateAccounts.value[0].id)
   }
   startAutoSaveTimer()
 })
@@ -4354,4 +4457,18 @@ html.dark .guanghe-add-card:hover {
   font-size: 12px;
   color: $text-muted;
 }
+
+.publish-center.template-mode { display:block; height:auto; min-height:calc(100dvh - 100px); overflow:visible; background:transparent!important; border:0; box-shadow:none; --el-color-primary:#ff2442; }
+.template-cover-row { display:flex; gap:24px; align-items:center; }
+.template-cover-primary { width:160px; height:120px; flex-shrink:0; border:0; border-radius:10px; background:#f7f7f7; overflow:hidden; position:relative; cursor:pointer; }
+.template-cover-primary img { width:100%; height:100%; object-fit:cover; }
+.template-cover-primary span { position:absolute; bottom:0; left:0; right:0; padding:6px; background:rgb(0 0 0 / 40%); color:#fff; font-size:12px; }
+.template-cover-help { min-width:0; font-size:13px; }
+.template-frame-list { display:flex; gap:10px; margin:12px 0; }
+.template-frame-list button { padding:0; border:0; border-radius:8px; overflow:hidden; background:#f7f7f7; flex:1; min-width:0; cursor:pointer; }
+.template-frame-list img { width:100%; height:76px; object-fit:cover; display:block; }
+.template-cover-help p { color:#999; line-height:1.6; }
+.template-cover-help .el-button { margin:4px 8px 4px 0; }
+.template-setting-row { display:flex; justify-content:space-between; align-items:center; padding:10px 16px; border-radius:10px; background:#f7f7f7; max-width:320px; gap:24px; }
+@media(max-width:600px) { .template-cover-row { flex-wrap:wrap; gap:12px; } }
 </style>

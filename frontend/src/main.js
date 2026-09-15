@@ -7,6 +7,7 @@ import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
 import 'element-plus/dist/index.css'
 import * as AppIcons from '@/icons'
 import './styles/index.scss'
+import './styles/workspace.scss'
 import { APP_FULL_NAME } from './config/app'
 import { useAppStore } from './stores/app'
 
