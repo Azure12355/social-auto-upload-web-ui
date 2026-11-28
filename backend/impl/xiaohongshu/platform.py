@@ -8,6 +8,7 @@ import time
 from pathlib import Path
 from queue import Queue
 
+from services.desktop_session import handoff_to_desktop, is_desktop_session
 from conf import BASE_DIR
 from .profile_data import collect_profile_data
 from services.account_snapshot import save_snapshot
@@ -646,7 +647,7 @@ async def _publish_single_video(
         finally:
             # dry_run 模式下不自动关闭浏览器,等用户手动关闭(便于检查页面填写内容)。
             # 轮询 browser 连接状态,用户关掉浏览器窗口后才退出。
-            if _PUBLISH_DRY_RUN:
+            if _PUBLISH_DRY_RUN and not is_desktop_session():
                 logger.info("[发布调试] DRY_RUN: 浏览器保持打开,等待你手动关闭窗口后再结束...")
                 try:
                     while browser.is_connected():
@@ -958,6 +959,8 @@ async def _upload_video_content(
     logger.info("[发布调试] ========================================")
     logger.info("=" * 60)
 
+    handoff_to_desktop()
+
     if _PUBLISH_DRY_RUN:
         logger.warning("[发布调试] DRY_RUN 已开启 —— 跳过实际点击发布,流程到此结束(不发布)")
         return
@@ -1130,7 +1133,7 @@ async def _set_thumbnail(page, thumbnail_path: str) -> None:
     if not thumbnail_path:
         return
     if not os.path.exists(thumbnail_path):
-        logger.info("[封面] 封面不存在: %s, 跳过", thumbnail_path)
+        logger.warning("[封面] 封面不存在: %s, 跳过", thumbnail_path)
         return
 
     logger.info("[封面] 开始设置封面图片")
@@ -1142,17 +1145,16 @@ async def _set_thumbnail(page, thumbnail_path: str) -> None:
         cover_sel = 'div[style*="background-image"]'
         cover_loc = page.locator(cover_sel).first
         try:
-            await cover_loc.wait_for(state="attached", timeout=10_000)
-            await cover_loc.hover()
-            await page.wait_for_timeout(1000)
-            logger.info("[封面] 已悬停封面预览, 查找操作按钮...")
-
-            # Step 2: click the operator overlay
-            op_loc = page.locator("div.operator.pointer").first
-            await op_loc.click(force=True, timeout=5_000)
+            edit_entry = page.locator(".cover-edit-entry").first
+            if await edit_entry.count():
+                await edit_entry.click(timeout=10_000)
+            else:
+                await cover_loc.wait_for(state="attached", timeout=10_000)
+                await cover_loc.hover()
+                await page.locator("div.operator.pointer").first.click(force=True, timeout=5_000)
             logger.info("[封面] 已点击封面操作遮罩")
         except Exception as e:
-            logger.info("[封面] 封面悬停/点击失败: %s, 跳过", e)
+            logger.warning("[封面] 封面悬停/点击失败: %s, 跳过", e)
             return
 
         # Find the cover modal — retry once with an extra click if needed
@@ -1181,7 +1183,7 @@ async def _set_thumbnail(page, thumbnail_path: str) -> None:
                     pass
 
         if not modal:
-            logger.info("[封面] 重试后仍未找到封面弹窗, 跳过")
+            logger.warning("[封面] 重试后仍未找到封面弹窗, 跳过")
             try:
                 await page.screenshot(path="debug_cover_modal_missing.png")
                 logger.info("[封面] 已保存 debug_cover_modal_missing.png")
@@ -1198,6 +1200,7 @@ async def _set_thumbnail(page, thumbnail_path: str) -> None:
 
         # Click confirm button
         confirm_selectors = [
+            "button:has-text('完成')",
             "button.mojito-button:has-text('确定')",
             "button:has-text('确定')",
             ".d-modal-footer button:has-text('确定')",
@@ -1214,11 +1217,11 @@ async def _set_thumbnail(page, thumbnail_path: str) -> None:
                 await modal.wait_for(state="hidden", timeout=15000)
                 logger.info("[封面] 封面设置成功")
             except Exception:
-                logger.info("[封面] 封面弹窗未关闭, 继续执行")
+                logger.warning("[封面] 封面弹窗未关闭, 继续执行")
         else:
-            logger.info("[封面] 未找到确定按钮, 跳过封面")
+            logger.warning("[封面] 未找到确定按钮, 跳过封面")
     except Exception as e:
-        logger.info("[封面] 封面上传失败: %s", e)
+        logger.warning("[封面] 封面上传失败: %s", e)
 
 
 async def _upload_images(page, files: list[str]) -> bool:

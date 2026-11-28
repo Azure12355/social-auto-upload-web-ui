@@ -83,7 +83,7 @@ export const useAccountStore = defineStore('account', () => {
       if (res.cached && !res.data?.syncedAt) syncErrors.value[id] = '暂未取得数据，请稍后再试'
       return res
     } catch (error) {
-      syncErrors.value[id] = '同步失败，已保留上次数据；请检查登录状态后重试'
+      syncErrors.value[id] = error.response?.data?.msg || error.message || '同步失败，已保留上次数据；请稍后重试'
       throw error
     } finally {
       syncingIds.value.delete(id)
@@ -96,7 +96,7 @@ export const useAccountStore = defineStore('account', () => {
     try {
       for (const account of accounts.value) {
         // Core profile collection supports Xiaohongshu and Douyin.
-        if (![1, 3].includes(Number(account.type)) || account.status !== '正常' || !account.snapshotSupported) continue
+        if (![1, 3, 4, 5].includes(Number(account.type)) || account.status !== '正常' || !account.snapshotSupported) continue
         const last = Math.max(Date.parse(account.syncedAt || '') || 0, attempts.get(account.id) || 0)
         if (Date.now() - last < 300000) continue
         try { await syncAccount(account.id, false) } catch { /* shown beside cached data */ }

@@ -20,7 +20,7 @@ class RouteTests(unittest.TestCase):
         self.cache = {}
         self.save = Mock(side_effect=lambda account_id, data: data)
         self.lock = threading.Lock()
-        self.ns = dict(app=self.app, request=request, jsonify=jsonify, asyncio=asyncio, time=time, datetime=datetime,
+        self.ns = dict(logger=Mock(), app=self.app, request=request, jsonify=jsonify, asyncio=asyncio, time=time, datetime=datetime,
             _get_account_record=lambda _: {'id':1,'type':1,'filePath':'test.json'}, get_platform=lambda _: self.platform,
             _profile_sync_lock=self.lock, _profile_attempts={}, read_snapshot=lambda _: self.cache, save_snapshot=self.save)
         exec(compile(ast.Module(body=[node], type_ignores=[]), str(source), 'exec'), self.ns)
@@ -35,6 +35,14 @@ class RouteTests(unittest.TestCase):
     def test_empty_result_is_failure_without_overwriting_cache(self):
         self.platform.sync_profile.return_value = {'name':'','avatar':'','stats':[]}
         self.assertEqual(self.client.post('/syncProfile',json={'id':1}).status_code,502)
+        self.save.assert_not_called()
+        self.assertFalse(self.lock.locked())
+
+    def test_timeout_is_reported_without_losing_saved_data(self):
+        self.platform.sync_profile.side_effect = asyncio.TimeoutError()
+        result = self.client.post('/syncProfile', json={'id': 1})
+        self.assertEqual(result.status_code, 504)
+        self.assertIn('超时', result.get_json()['msg'])
         self.save.assert_not_called()
         self.assertFalse(self.lock.locked())
 

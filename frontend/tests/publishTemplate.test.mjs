@@ -86,5 +86,16 @@ test('publishing template handles upload, editing, preview and submission states
     await nextTick()
     assert.match(text(root), /网络连接失败/)
     assert.equal(publishButton().props.disabled, true)
+    state.universal = true
+    state.upload = null
+    await nextTick()
+    assert.match(text(root), /多平台分发/)
+    assert.doesNotMatch(text(root), /专属发布|加入合集|关联活动/)
+    assert.ok(find(el => el.props['aria-label'] === '笔记标题'))
+    assert.equal(find(el => el.type === 'button' && text(el) === '暂存草稿').props.disabled, false)
+    assert.equal(find(el => el.type === 'button' && text(el) === '一键分发').props.disabled, true)
+    state.video = { name: 'test.mp4', url: '/test.mp4' }
+    await nextTick()
+    assert.equal(find(el => el.type === 'button' && text(el) === '一键分发').props.disabled, false)
   } finally { globalThis.document = originalDocument; globalThis.Document = originalDocumentClass; globalThis.ShadowRoot = originalShadowRoot; app?.unmount(); await unlink(temporary).catch(() => {}) }
 })

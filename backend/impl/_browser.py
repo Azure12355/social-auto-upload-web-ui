@@ -53,6 +53,10 @@ async def create_browser(
     login/check_cookie/sync_profile 等高频轻量调用保持关闭更稳妥。
     human_preset: 'default'(正常人速度) 或 'careful'(更慢更谨慎)。
     """
+    from services import desktop_session
+    if desktop_session.is_desktop_session():
+        return await desktop_session.connect()
+
     if headless is None:
         headless = LOGIN_HEADLESS if login_mode else LOCAL_CHROME_HEADLESS
     from cloakbrowser import launch_async

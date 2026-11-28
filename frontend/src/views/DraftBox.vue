@@ -1,16 +1,11 @@
 <template>
   <div class="draft-box">
     <div class="draft-header">
-      <h2>草稿箱</h2>
-      <el-tabs v-model="activeTab" class="draft-tabs">
-        <el-tab-pane label="视频草稿" name="video">
-          <span class="draft-count">{{ videoDrafts.length }} 个草稿</span>
-        </el-tab-pane>
-        <el-tab-pane label="图集草稿" name="image">
-          <span class="draft-count">{{ imageDrafts.length }} 个草稿</span>
-        </el-tab-pane>
-      </el-tabs>
-    </div>
+      <div class="draft-heading"><h2>草稿箱</h2><span class="draft-count">{{ currentTabTotal }} 个草稿</span></div>
+      <div class="draft-tabs" role="group" aria-label="草稿类型">
+        <button :class="{ active: activeTab === 'video' }" :aria-pressed="activeTab === 'video'" @click="activeTab = 'video'">视频草稿 <span>{{ videoDrafts.length }}</span></button>
+        <button :class="{ active: activeTab === 'image' }" :aria-pressed="activeTab === 'image'" @click="activeTab = 'image'">图集草稿 <span>{{ imageDrafts.length }}</span></button>
+      </div>
 
     <!-- Batch operations toolbar -->
     <div class="draft-toolbar" :class="{ 'is-active': selectMode }">
@@ -69,6 +64,8 @@
       </template>
     </div>
 
+    </div>
+
     <!-- Video Drafts -->
     <template v-if="activeTab === 'video'">
       <div v-if="!loading && videoDrafts.length === 0" class="empty-state">
@@ -101,6 +98,7 @@
               v-if="draft.cover_path"
               :src="getCoverUrl(draft.cover_path)"
               alt="封面"
+              loading="lazy"
             />
             <div v-else class="cover-placeholder">
               <el-icon :size="32"><Picture /></el-icon>
@@ -114,7 +112,7 @@
             <div class="card-title">{{ draft.title || '无标题' }}</div>
 
             <div v-if="draft.channels_summary && draft.channels_summary.length" class="card-channels">
-              <div class="channels-track" :class="{ 'channels-marquee': isOverflow(draft.id) }" :ref="el => setChannelRef(draft.id, el)">
+              <div class="channels-track">
                 <span v-for="ch in draft.channels_summary" :key="ch.platform" class="channel-tag">
                   <img
                     v-if="getPlatformLogo(ch.platform)"
@@ -128,13 +126,13 @@
 
             <div class="card-meta">
               <span v-if="draft.video_file_size">{{ formatFileSize(draft.video_file_size) }}</span>
-              <span>{{ formatTime(draft.updated_at) }}</span>
+              <span>更新于 {{ formatTime(draft.updated_at) }}</span>
             </div>
           </div>
 
           <div class="card-actions">
             <button class="action-btn action-edit" @click.stop="editVideoDraft(draft.id)">
-              <el-icon><Edit /></el-icon> 编辑
+              <el-icon><Edit /></el-icon> 继续编辑
             </button>
             <button class="action-btn action-delete" @click.stop="confirmDelete(draft.id, 'video')">
               <el-icon><Delete /></el-icon> 删除
@@ -184,6 +182,7 @@
               v-if="draft.cover_path"
               :src="getCoverUrl(draft.cover_path)"
               alt="封面"
+              loading="lazy"
             />
             <div v-else class="cover-placeholder">
               <el-icon :size="32"><Picture /></el-icon>
@@ -207,13 +206,13 @@
             </div>
 
             <div class="card-meta">
-              <span>{{ formatTime(draft.updated_at) }}</span>
+              <span>更新于 {{ formatTime(draft.updated_at) }}</span>
             </div>
           </div>
 
           <div class="card-actions">
             <button class="action-btn action-edit" @click.stop="editImageDraft(draft.id)">
-              <el-icon><Edit /></el-icon> 编辑
+              <el-icon><Edit /></el-icon> 继续编辑
             </button>
             <button class="action-btn action-delete" @click.stop="confirmDelete(draft.id, 'image')">
               <el-icon><Delete /></el-icon> 删除
@@ -226,7 +225,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Picture, Edit, Delete, Check, Select, Promotion, Close } from '@/icons'
@@ -241,8 +240,6 @@ const activeTab = ref('video')
 const videoDrafts = ref([])
 const imageDrafts = ref([])
 const loading = ref(true)
-const channelRefs = {}
-const overflowMap = ref({})
 
 // Batch operations state
 const selection = ref(new Set())           // 选中的草稿 id
@@ -255,7 +252,7 @@ const isPublishing = ref(false)
 const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5409'
 
 function getCoverUrl(path) {
-  return getFileUrl(path)
+  return path?.startsWith('/api/') ? path : getFileUrl(path)
 }
 
 function getPlatformLogo(platformKey) {
@@ -316,19 +313,6 @@ function editVideoDraft(id) {
 
 function editImageDraft(id) {
   router.push(`/image-publish?draft=${id}`)
-}
-
-function setChannelRef(draftId, el) {
-  if (el) {
-    channelRefs[draftId] = el
-    nextTick(() => {
-      overflowMap.value[draftId] = el.scrollWidth > el.parentElement.clientWidth
-    })
-  }
-}
-
-function isOverflow(draftId) {
-  return overflowMap.value[draftId]
 }
 
 async function confirmDelete(id, type) {
@@ -507,74 +491,60 @@ async function onDialogConfirm(confirmedIds) {
 }
 
 .draft-header {
-  margin-bottom: 24px;
-
-  h2 {
-    margin: 0 0 16px 0;
-    font-size: 20px;
-    font-weight: 600;
-    color: $text-primary;
-  }
+  display:grid;
+  grid-template-columns:1fr auto;
+  align-items:center;
+  gap:18px;
+  margin-bottom:22px;
+  padding:22px;
+  background:#fff;
+  border:1px solid #edf0f5;
+  border-radius:20px;
 }
-
-.draft-tabs {
-  :deep(.el-tabs__header) {
-    margin: 0;
-  }
-
-  :deep(.el-tabs__item) {
-    color: $text-muted;
-
-    &.is-active {
-      color: $brand-start;
-    }
-  }
-
-  :deep(.el-tabs__active-bar) {
-    background: $brand-fill;
-  }
-}
-
-.draft-count {
-  font-size: 13px;
-  color: $text-muted;
-  margin-left: 12px;
-}
-
-.empty-state {
-  display: flex;
-  justify-content: center;
-  padding: 80px 0;
-}
+.draft-heading { display:flex; align-items:center; gap:12px; }
+.draft-heading h2 { margin:0; font-size:22px; font-weight:650; color:$text-primary; }
+.draft-count { font-size:12px; color:$text-muted; }
+.draft-tabs { display:flex; align-items:center; gap:4px; padding:4px; background:#f3f5f9; border-radius:12px; grid-column:1; grid-row:2; justify-self:start; }
+.draft-tabs button { display:flex; align-items:center; gap:9px; border:0; border-radius:9px; padding:9px 15px; background:transparent; color:$text-secondary; font:inherit; font-size:13px; cursor:pointer; transition:background .2s,color .2s; }
+.draft-tabs button.active { color:#2563eb; background:#fff; box-shadow:0 2px 6px #172d5210; font-weight:600; }
+.draft-tabs button span { font-size:11px; font-variant-numeric:tabular-nums; opacity:.75; }
+.draft-header .draft-toolbar { grid-column:2; grid-row:2; margin:0; padding:0; justify-content:flex-end; }
+.draft-header .draft-toolbar.is-active { grid-column:1 / -1; grid-row:3; padding:12px; }
+@media (max-width:640px) { .draft-header { gap:12px; } .draft-tabs button { padding:8px 10px; } .draft-header .draft-toolbar { grid-column:1 / -1; grid-row:3; justify-content:flex-start; } }
 
 .draft-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 24px;
 }
 
 .draft-card {
   position: relative;
-  background: rgba($overlay-rgb, 0.04);
-  border: 1px solid $border;
-  border-radius: $radius-lg;
+  background: #fff;
+  border: 1px solid #dfe5ee;
+  border-radius: 18px;
+  box-shadow: 0 3px 12px rgba(28, 46, 76, .035);
   overflow: hidden;
   transition: $transition-base;
   display: flex;
   flex-direction: column;
 }
 
+.draft-card:hover { border-color:#b9ccec; box-shadow:0 8px 24px rgba(28,46,76,.08); }
+
 .card-cover {
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  background: rgba($overlay-rgb, 0.03);
+  background: #edf0f5;
+  border-bottom:1px solid #e8edf4;
   overflow: hidden;
 
   img {
     width: 100%;
     height: 100%;
-    object-fit: cover;
+    object-fit: contain;
+    display:block;
   }
 
   .cover-placeholder {
@@ -599,18 +569,20 @@ async function onDialogConfirm(confirmedIds) {
 }
 
 .card-body {
-  padding: 12px 16px;
+  padding: 18px 20px;
   flex: 1;
 }
 
 .card-title {
-  font-size: 14px;
-  font-weight: 600;
-  color: $text-primary;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height:1.6;
+  color: #202b3d;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  margin-bottom:12px;
 }
 
 .card-channels {
@@ -619,14 +591,11 @@ async function onDialogConfirm(confirmedIds) {
 }
 
 .channels-track {
-  display: inline-flex;
-  gap: 6px;
-  white-space: nowrap;
+  display:flex;
+  flex-wrap:wrap;
+  gap:7px;
 }
 
-.channels-marquee {
-  animation: marquee-scroll 8s linear infinite;
-}
 
 .channel-tag {
   display: inline-flex;
@@ -635,33 +604,33 @@ async function onDialogConfirm(confirmedIds) {
   font-size: 12px;
   color: $text-secondary;
   background: rgba($overlay-rgb, 0.06);
-  padding: 2px 8px;
-  border-radius: 10px;
+  padding: 4px 8px;
+  border-radius: 7px;
   flex-shrink: 0;
 }
 
 .channel-icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 2px;
 }
 
-@keyframes marquee-scroll {
-  0% { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
-}
 
 .card-meta {
   display: flex;
   gap: 12px;
   font-size: 12px;
-  color: $text-muted;
+  color: #59677b;
+  margin-top:14px;
+  flex-wrap:wrap;
 }
 
 .card-actions {
   display: flex;
-  border-top: 1px solid $border;
+  border-top: 1px solid #edf0f5;
   margin-top: auto;
+  padding:12px 16px;
+  gap:10px;
 }
 
 .action-btn {
@@ -679,9 +648,9 @@ async function onDialogConfirm(confirmedIds) {
   cursor: pointer;
   transition: $transition-base;
 
-  &:first-child {
-    border-right: 1px solid $border;
-  }
+  border-radius:9px;
+  &.action-edit { background:#edf3ff; color:#2563eb; flex:2; }
+  &.action-delete { flex:1; color:#6b7687; }
 
   &.action-edit:hover {
     background: rgba($info-color, 0.1);

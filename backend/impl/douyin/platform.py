@@ -17,6 +17,7 @@ from queue import Queue
 
 from util._logger import bind_account_name, get_channel_logger
 
+from services.desktop_session import handoff_to_desktop
 from conf import BASE_DIR
 from .profile_data import HOME, collect_profile_data
 from services.account_snapshot import save_snapshot
@@ -567,6 +568,8 @@ class DouyinPlatform(BasePlatform):
                 logger.info("[发布调试] 标签类型(tag_type): %s", tag_type or "(无)")
                 logger.info("[发布调试] ========================================")
                 logger.info("=" * 60)
+
+                handoff_to_desktop()
 
                 if _PUBLISH_DRY_RUN:
                     logger.warning("[发布调试] DRY_RUN 已开启 —— 跳过实际点击发布,流程到此结束(不发布)")

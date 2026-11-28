@@ -891,6 +891,8 @@ def get_drafts():
             if d.get('draft_data'):
                 try:
                     dd = json.loads(d['draft_data'])
+                    if d.get('type') == 'video':
+                        d['cover_path'] = _extract_draft_cover(dd) or d.get('cover_path', '')
                     recomputed = _extract_image_channels_from_draft(conn, dd)
                     if recomputed:
                         d['channels_summary'] = recomputed
@@ -1027,6 +1029,9 @@ def _active_draft_view(draft_data):
 def _extract_draft_title(draft_data):
     """从草稿数据中提取标题（第一个非空的平台标题）"""
     draft_data = _active_draft_view(draft_data)
+    title = (draft_data.get('universalContent') or {}).get('title', '')
+    if title and title.strip():
+        return title.strip()[:100]
     pc = draft_data.get('platformConfigs', {})
     for key in ['douyin', 'xiaohongshu', 'kuaishou', 'bilibili', 'channels',
                 'baijiahao', 'tiktok', 'youtube', 'iqiyi', 'tencent_video']:
@@ -1040,13 +1045,21 @@ def _extract_draft_cover(draft_data):
     """从草稿数据中提取封面路径或URL"""
     draft_data = _active_draft_view(draft_data)
     cc = draft_data.get('commonConfig', {})
-    for key in ['coverPortrait', 'coverLandscape']:
+    fields = [('coverLandscape235', '2.35:1'), ('coverLandscape169', '16:9'),
+              ('coverLandscape', '4:3'), ('coverPortrait', '3:4'), ('coverPortrait916', '9:16')]
+    ranks = {ratio: index for index, (_, ratio) in enumerate(fields)}
+    candidates = []
+    for key, ratio in fields:
         cover = cc.get(key)
-        if cover:
-            if cover.get('path'):
-                return cover['path']
-            if cover.get('url'):
-                return cover['url']
+        if isinstance(cover, dict):
+            path = cover.get('stored_path') or cover.get('path') or cover.get('url')
+            if path:
+                candidates.append((ranks.get(cover.get('ratio', ratio), ranks[ratio]), path))
+    if candidates:
+        return min(candidates, key=lambda item: item[0])[1]
+    video = cc.get('videoLandscape') or cc.get('videoPortrait') or {}
+    if video.get('id'):
+        return '/api/frame-image?' + urllib.parse.urlencode({'material_id': video['id'], 'seconds': 0, 'thumbnail': 1})
     return ''
 
 

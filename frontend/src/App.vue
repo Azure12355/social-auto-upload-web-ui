@@ -2,6 +2,7 @@
   <div class="creator-layout" :class="{ collapsed: sidebarCollapsed }">
     <header class="creator-header">
       <router-link class="brand" to="/"><img class="brand-mark" src="/brand-mark.svg" :alt="APP_NAME" /><strong class="brand-wordmark">{{ APP_NAME }}</strong><span class="brand-caption">创作服务平台</span></router-link>
+      <router-link v-if="distributionCount" class="distribution-resume" to="/publish-center?distribution=1">返回分发 · {{ distributionCount }} 个任务</router-link>
       <router-link class="workspace-link" to="/account-management"><el-icon><User /></el-icon><span>我的账号</span><el-icon><ArrowRight /></el-icon></router-link>
     </header>
     <aside class="creator-sidebar">
@@ -22,16 +23,30 @@
         <button @click="sidebarCollapsed = !sidebarCollapsed" :aria-expanded="!sidebarCollapsed" aria-label="展开或收起侧栏"><el-icon><component :is="sidebarCollapsed ? Expand : Fold" /></el-icon><span>收起侧栏</span></button>
       </div>
     </aside>
-    <main class="creator-content"><router-view v-slot="{ Component }"><Transition name="page-reveal" mode="out-in"><component :is="Component" :key="route.path" /></Transition></router-view></main>
+    <main class="creator-content"><router-view v-slot="{ Component }"><div :key="route.path" class="route-page"><component :is="Component" /></div></router-view></main>
   </div>
 </template>
 <script setup>
-import { ref } from 'vue'
+import { ref, provide, onMounted, onBeforeUnmount } from 'vue'
 import { APP_NAME } from '@/config/app'
 import { useRoute } from 'vue-router'
 import { HomeFilled, User, Picture, Upload, Clock, Setting, Expand, Fold, Document, ArrowRight } from '@/icons'
 const route = useRoute()
 const sidebarCollapsed = ref(false)
+const distributionCount = ref(0)
+let unsubscribeDistribution
+onMounted(async () => {
+  if (!window.creatorDesktop) return
+  const update = tasks => { distributionCount.value = tasks.length }
+  unsubscribeDistribution = window.creatorDesktop.onChange(update)
+  try { update(await window.creatorDesktop.list()) } catch { /* Desktop may be closing. */ }
+})
+onBeforeUnmount(() => unsubscribeDistribution?.())
+provide('enterDistribution', () => {
+  const previous = sidebarCollapsed.value
+  sidebarCollapsed.value = true
+  return () => { sidebarCollapsed.value = previous }
+})
 const navItems = [
   { path: '/', icon: HomeFilled, title: '首页' },
   { path: '/account-management', icon: User, title: '账号管理' },
@@ -51,6 +66,7 @@ const navItems = [
 .brand-wordmark { font-family: var(--font-family); font-size: 17px; font-weight: 800; letter-spacing: 0; line-height: 1.2; white-space: nowrap; }
 .brand-mark { display: block; width: 40px; height: 40px; object-fit: contain; flex-shrink: 0; }
 .brand-caption { border-left: 1px solid var(--border); padding-left: 16px; margin-left: 4px; font-size: 17px; font-weight: 600; }
+.distribution-resume { margin-left:auto; margin-right:24px; padding:7px 12px; border:1px solid #b9cefb; border-radius:8px; color:#2563eb; background:#edf4ff; font-size:12px; white-space:nowrap; }
 .workspace-link { display: flex; align-items: center; gap: 10px; color: var(--text-secondary); font-size: 14px; }
 .creator-sidebar { position: fixed; top: 56px; bottom: 0; left: 0; width: var(--sidebar-width); padding: 12px 20px 20px; display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; transition: width .28s cubic-bezier(.22, 1, .36, 1), padding .28s ease; }
 .create-button { display: flex; align-items: center; justify-content: center; gap: 10px; background: #2563eb; color: white; border-radius: 24px; min-height: 46px; font-weight: 800; margin-bottom: 22px; }
@@ -83,10 +99,6 @@ const navItems = [
 .collapsed .creator-sidebar a > span:not(.el-icon), .collapsed .sidebar-footer button > span:not(.el-icon) { max-width: 0; opacity: 0; }
 .collapsed .creator-sidebar a, .collapsed .sidebar-footer button { gap: 0; }
 .creator-sidebar nav a, .sidebar-footer a, .sidebar-footer button, .create-button { transition: padding .28s ease, gap .28s ease, background-color .18s ease; }
-.page-reveal-enter-active { transition: opacity .2s ease, transform .2s ease; }
-.page-reveal-leave-active { transition: opacity .1s ease; }
-.page-reveal-enter-from { opacity: 0; transform: translateY(5px); }
-.page-reveal-leave-to { opacity: 0; }
 .collapsed .creator-sidebar nav a, .collapsed .sidebar-footer a, .collapsed .sidebar-footer button { justify-content: center; padding: 0; }
 @media(max-width: 900px) { .creator-layout { --sidebar-width: 80px; } .creator-sidebar { padding-inline: 12px; } .creator-sidebar a > span:not(.el-icon), .sidebar-footer button > span:not(.el-icon) { display: none; } .creator-sidebar nav a, .sidebar-footer a, .sidebar-footer button { justify-content: center; padding: 0; } .creator-content { padding-right: 16px; } }
 /* Compact navigation keeps the publishing shortcut square. */

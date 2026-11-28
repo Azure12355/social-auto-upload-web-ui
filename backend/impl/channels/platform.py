@@ -15,6 +15,7 @@ import time
 from pathlib import Path
 from queue import Queue
 
+from services.desktop_session import handoff_to_desktop
 from conf import BASE_DIR
 
 from util._logger import bind_account_name, get_channel_logger
@@ -1756,6 +1757,8 @@ class ChannelsPlatform(BasePlatform):
                             logger.info("[发布调试] 定时(enable_timer): %s", enable_timer)
                             logger.info("[发布调试] ========================================")
                             logger.info("=" * 60)
+
+                            handoff_to_desktop()
 
                             if _PUBLISH_DRY_RUN:
                                 # 模拟发布成功: 不真实点击「发表」,打成功日志即算发布完成;

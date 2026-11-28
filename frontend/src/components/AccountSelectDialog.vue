@@ -2,7 +2,8 @@
   <el-dialog
     :model-value="modelValue"
     title="选择账号"
-    width="80%"
+    width="min(1180px, calc(100vw - 40px))"
+    align-center
     :close-on-click-modal="false"
     class="account-select-dialog"
     @update:model-value="$emit('update:modelValue', $event)"
@@ -39,7 +40,7 @@
         <div class="account-section-header">
           <span class="account-section-title">账号</span>
           <span class="account-section-count">已选 {{ tempSelectedAccounts.length }} / {{ accountStore.accounts.length }}</span>
-          <el-button size="small" type="primary" plain class="ml-auto" :disabled="validFilteredAccounts.length === 0" @click="toggleSelectAll">
+          <el-button size="small" class="ml-auto select-all-button" :disabled="validFilteredAccounts.length === 0" @click="toggleSelectAll">
             {{ isAllSelected ? '取消全选' : '一键全选' }}
           </el-button>
         </div>
@@ -57,12 +58,12 @@
             <div class="account-info">
               <div class="account-name" :title="account.name">{{ account.name }}</div>
               <div class="account-meta">
-                <span class="account-platform">{{ account.platform }}</span>
+                <span class="account-platform"><img v-if="platformLogoOf(account)" :src="platformLogoOf(account)" alt="" />{{ account.platform }}</span>
+                <span v-if="account.status !== '正常'" class="account-status">{{ account.status || '状态未知' }}</span>
                 <span
                   v-for="tag in account.tags || []"
                   :key="tag.id"
                   class="account-tag-pill"
-                  :style="{ borderColor: tag.color, color: tag.color }"
                 >{{ tag.name }}</span>
               </div>
             </div>
@@ -103,9 +104,6 @@
             v-for="tag in filteredTags"
             :key="tag.id"
             :class="['tag-chip', { selected: selectedTagIds.has(tag.id) }]"
-            :style="selectedTagIds.has(tag.id)
-              ? { background: tag.color, borderColor: tag.color, color: '#fff' }
-              : { borderColor: tag.color, color: tag.color }"
             @click="toggleTag(tag.id)"
           >
             <el-icon v-if="selectedTagIds.has(tag.id)" class="tag-check"><Check /></el-icon>
@@ -187,6 +185,10 @@ const isAllSelected = computed(() => {
   return ids.every(id => tempSelectedAccounts.value.includes(id))
 })
 
+function platformLogoOf(account) {
+  return props.platforms.find(p => p.name === account.platform)?.logo || ''
+}
+
 function platformKeyOf(account) {
   const entry = props.platforms.find(p => p.name === account.platform)
   return entry?.key || ''
@@ -258,298 +260,164 @@ watch(() => props.modelValue, async (visible) => {
 @use '@/styles/variables.scss' as *;
 
 .account-select-dialog {
-  :deep(.el-dialog__body) {
-    padding: 16px 20px;
-  }
+  background: #fff;
+  border-radius: 20px;
 
   .account-dialog-body {
-    display: flex;
-    gap: 12px;
-    height: 520px;
+    display: grid;
+    grid-template-columns: 220px minmax(0, 1fr) 210px;
+    gap: 16px;
+    height: min(560px, calc(100dvh - 210px));
+    min-height: 240px;
   }
-
   .account-section {
     display: flex;
     flex-direction: column;
-    background: $bg-base;
-    border: 1px solid $border;
-    border-radius: $radius-card;
+    min-width: 0;
+    min-height: 0;
+    background: #fff;
+    border: 1px solid #e9ebef;
+    border-radius: 16px;
     overflow: hidden;
   }
-
-  .platform-section {
-    flex: 1;
-    min-width: 180px;
-  }
-
-  .accounts-section {
-    flex: 2.2;
-  }
-
-  .tag-section {
-    flex: 1;
-    min-width: 220px;
-  }
-
   .account-section-header {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 8px;
-    padding: 10px 14px;
-    border-bottom: 1px solid $border-light;
-    background: rgba($overlay-rgb, 0.02);
+    padding: 14px;
+    min-height: 56px;
+    box-sizing: border-box;
+    border-bottom: 1px solid #eef0f3;
+    background: #fafbfc;
     flex-shrink: 0;
-
-    .account-section-title {
-      font-size: 13px;
-      font-weight: 600;
-      color: $text-primary;
-    }
-
-    .account-section-count {
-      font-size: 12px;
-      color: $brand-start;
-      font-weight: 600;
-      padding: 2px 8px;
-      background: rgba($brand-start, 0.12);
-      border-radius: 10px;
-    }
-
-    .ml-auto {
-      margin-left: auto;
-      font-size: 12px;
-    }
   }
-
-  .platform-list {
-    flex: 1;
-    overflow-y: auto;
-    padding: 8px;
+  .account-section-title { font-size: 14px; font-weight: 600; color: $text-primary; }
+  .account-section-count { font-size: 12px; color: $brand-start; padding: 3px 8px; background: #edf3ff; border-radius: 20px; white-space: nowrap; }
+  .ml-auto { margin-left: auto; }
+  .select-all-button {
+    color: $brand-start;
+    background: #fff;
+    border-color: #dce5f8;
+    border-radius: 8px;
+    &:hover:not(:disabled) { background: #edf3ff; border-color: $brand-start; }
   }
-
+  .platform-list { flex: 1; overflow-y: auto; padding: 8px; }
   .platform-item {
     display: flex;
     align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: 6px;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px 12px;
+    box-sizing: border-box;
+    border-radius: 10px;
     cursor: pointer;
-    transition: all $transition-fast;
-    border-left: 3px solid transparent;
-
-    &:hover { background: rgba($overlay-rgb, 0.04); }
-
-    &.active {
-      background: rgba($brand-start, 0.08);
-      border-left-color: $brand-start;
-    }
-
-    .platform-badge {
-      width: 24px;
-      height: 24px;
-      border-radius: 5px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: #fff;
-      font-size: 11px;
-      font-weight: 700;
-      flex-shrink: 0;
-      background: rgba($brand-start, 0.12);
-
-      .platform-badge-img { width: 20px; height: 20px; object-fit: contain; }
-    }
-
-    .platform-name {
-      font-size: 13px;
-      color: $text-primary;
-    }
-
-    :deep(.el-checkbox) {
-      margin-right: 0;
-    }
+    transition: background 160ms ease;
+    &:hover { background: #f5f6f8; }
+    &.active { background: #edf3ff; }
+    :deep(.el-checkbox) { margin-right: 0; }
   }
-
+  .platform-badge {
+    width: 32px;
+    height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: $brand-start;
+    font-size: 16px;
+    font-weight: 600;
+    background: transparent;
+  }
+  .platform-badge-img { width: 32px; height: 32px; object-fit: contain; }
+  .platform-name { font-size: 15px; font-weight: 500; color: $text-primary; }
   .account-grid {
     flex: 1;
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-    gap: 8px;
-    padding: 12px;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+    padding: 14px;
     overflow-y: auto;
     align-content: start;
   }
-
   .account-card {
     position: relative;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 8px 10px;
-    background: $bg-surface;
-    border: 1px solid $border;
-    border-radius: $radius-sm;
+    gap: 12px;
+    min-width: 0;
+    min-height: 82px;
+    box-sizing: border-box;
+    padding: 14px 24px 14px 12px;
+    background: #fff;
+    border: 1px solid #e7e9ee;
+    border-radius: 12px;
     cursor: pointer;
-    transition: all $transition-fast;
-
-    &:hover:not(.disabled) {
-      background: rgba($brand-start, 0.06);
-      border-color: $border-active;
-    }
-
-    &.selected {
-      background: rgba($brand-start, 0.12);
-      border-color: $brand-start;
-      box-shadow: none;
-
-      // 选中态文字用品牌紫(亮色下是 #2563eb 深紫, 暗色下也是品牌色),
-      // 在浅紫底(rgba brand-start 0.12)上对比度足够, 不再写死白色
-      // (亮色模式下白字在浅紫底上完全不可见)
-      .account-name { color: $brand-start; font-weight: 600; }
-    }
-
-    &.disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .account-avatar {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      background: rgba($brand-start, 0.12);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      overflow: hidden;
-      color: #c4b5fd;
-      font-size: 12px;
-      font-weight: 700;
-
-      img { width: 100%; height: 100%; object-fit: cover; }
-    }
-
-    .account-info {
-      flex: 1;
-      min-width: 0;
-    }
-
-    .account-name {
-      font-size: 12px;
-      font-weight: 600;
-      color: $text-primary;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      transition: color $transition-fast;
-    }
-
-    .account-meta {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      margin-top: 3px;
-      flex-wrap: wrap;
-    }
-
-    .account-platform {
-      font-size: 10px;
-      color: $text-muted;
-    }
-
-    .account-tag-pill {
-      display: inline-flex;
-      align-items: center;
-      padding: 0 5px;
-      border: 1px solid;
-      border-radius: 3px;
-      font-size: 9px;
-      font-weight: 600;
-      line-height: 14px;
-    }
-
-    .account-check {
-      position: absolute;
-      top: 4px;
-      right: 4px;
-      width: 16px;
-      height: 16px;
-      border-radius: 50%;
-      background: $brand-start;
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 10px;
-    }
+    transition: background 160ms ease, border-color 160ms ease;
+    &:hover:not(.disabled) { background: #f7faff; border-color: #a7c1fb; }
+    &.selected { background: #eff5ff; border-color: $brand-start; }
+    &.disabled { background: #fafafa; cursor: not-allowed; }
+    &.disabled .account-name { color: $text-secondary; }
   }
-
-  .tag-search {
-    padding: 12px 12px 4px;
+  .account-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #f5f6f8;
     flex-shrink: 0;
-
-    :deep(.el-input__wrapper) {
-      background: $bg-surface;
-      box-shadow: none;
-      border-radius: $radius-sm;
-      padding: 2px 12px;
-    }
+    overflow: hidden;
+    img { width: 100%; height: 100%; object-fit: cover; }
   }
-
-  .tag-list {
-    flex: 1;
-    padding: 8px 12px 12px;
-    overflow-y: auto;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
-    align-content: start;
+  .account-info { flex: 1; min-width: 0; }
+  .account-name { font-size: 15px; font-weight: 600; color: $text-primary; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .account-meta { display: flex; align-items: center; gap: 6px; margin-top: 7px; flex-wrap: wrap; }
+  .account-platform { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; color: $text-secondary; }
+  .account-platform img { width: 18px; height: 18px; object-fit: contain; }
+  .account-status { color: $text-muted; font-size: 11px; }
+  .account-tag-pill { padding: 2px 6px; border-radius: 5px; background: #edf3ff; color: $brand-start; font-size: 11px; }
+  .account-check { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; border-radius: 50%; background: $brand-start; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+  .tag-search {
+    padding: 14px 12px 4px;
+    :deep(.el-input__wrapper) { background: #fff; box-shadow: 0 0 0 1px #e5e7eb inset; border-radius: 10px; padding: 4px 12px; }
+    :deep(.el-input__wrapper.is-focus) { box-shadow: 0 0 0 1px $brand-start inset; }
   }
-
+  .tag-list { flex: 1; padding: 12px; overflow-y: auto; display: flex; flex-wrap: wrap; gap: 8px; align-content: start; }
   .tag-chip {
     display: inline-flex;
     align-items: center;
-    gap: 4px;
-    padding: 4px 10px;
-    border: 1px solid;
-    border-radius: 14px;
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all $transition-fast;
-    background: transparent;
-    user-select: none;
-
-    &:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
-    }
-
-    &.selected {
-      font-weight: 600;
-    }
-
-    .tag-check { font-size: 12px; }
-  }
-
-  .empty-hint {
-    width: 100%;
-    text-align: center;
-    padding: 24px 0;
-    color: $text-muted;
+    gap: 5px;
+    padding: 7px 12px;
+    border: 1px solid #e5e7eb;
+    border-radius: 20px;
     font-size: 13px;
+    color: $text-secondary;
+    background: #f7f8fa;
+    cursor: pointer;
+    transition: background 160ms ease, border-color 160ms ease;
+    &:hover { border-color: #a7c1fb; color: $brand-start; }
+    &.selected { background: #edf3ff; border-color: $brand-start; color: $brand-start; }
   }
-
-  .dialog-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-
-    .selected-count { font-size: 13px; color: $text-muted; }
-    .dialog-footer-btns { display: flex; gap: 8px; }
+  .empty-hint { grid-column: 1 / -1; width: 100%; text-align: center; padding: 32px 0; color: $text-muted; font-size: 13px; }
+  .dialog-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 8px; }
+  .selected-count { font-size: 14px; color: $text-secondary; }
+  .dialog-footer-btns { display: flex; gap: 10px; :deep(.el-button) { margin: 0; border-radius: 10px; min-height: 36px; } }
+  @media (max-width: 1050px) {
+    .account-dialog-body { grid-template-columns: 190px minmax(0, 1fr) 170px; gap: 12px; }
+    .account-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 760px) {
+    .account-dialog-body { grid-template-columns: 150px minmax(0, 1fr); height: min(640px, calc(100dvh - 200px)); grid-template-rows: minmax(0, 1fr) auto; }
+    .tag-section { grid-column: 1 / -1; max-height: 160px; }
+    .platform-item { padding: 8px; gap: 6px; }
+    .platform-name { font-size: 14px; }
+    .platform-badge, .platform-badge-img { width: 26px; height: 26px; }
+    .account-grid { padding: 8px; }
+    .account-card { padding: 12px 22px 12px 8px; gap: 8px; }
+    .account-avatar { width: 32px; height: 32px; }
+    .account-name { font-size: 14px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .platform-item, .account-card, .tag-chip { transition: none; }
   }
 }
-
-.cursor-pointer { cursor: pointer; }
 </style>

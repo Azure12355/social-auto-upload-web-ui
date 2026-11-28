@@ -1,6 +1,9 @@
 """Core creator metrics from the authenticated Douyin pages, without post details."""
 import asyncio
 import re
+import logging
+
+logger = logging.getLogger(__name__)
 from datetime import datetime, timezone
 
 HOME = 'https://creator.douyin.com/creator-micro/home'
@@ -64,16 +67,40 @@ async def wait_parsed(page, parser):
             previous = None
     raise ValueError('数据尚未稳定，请稍后同步')
 
+async def dismiss_home_tour(page):
+    tour = page.locator('.shepherd-element')
+    skip = tour.get_by_role('button', name='跳过', exact=True)
+    if await skip.count() and await skip.last.is_visible():
+        await skip.last.click(timeout=3000)
+        await page.locator('.shepherd-modal-is-visible').wait_for(state='hidden', timeout=3000)
+
+async def read_period_section(page, heading, labels, days, control_index):
+    parser = lambda text: parse_section(text, heading, labels, days)
+    try:
+        parser(await page.locator('body').inner_text())
+    except (ValueError, IndexError):
+        # Douyin's date buttons no longer expose the radio role.
+        await page.get_by_text(re.compile(rf'^近\s*{days}\s*天$')).nth(control_index).click(timeout=5000)
+    return await wait_parsed(page, parser)
+
 async def collect_profile_data(page):
     await page.get_by_text(re.compile(r'抖音号[:：]\s*[A-Za-z0-9_.-]+')).first.wait_for(timeout=15000)
     data = await wait_parsed(page, parse_profile)
     visits, analytics, warnings = {}, {}, []
     for days in (7, 30):
         try:
-            await page.get_by_role('combobox').filter(has_text='时间').click(timeout=3000)
-            await page.get_by_role('option').filter(has_text=f'近{days}日').click(timeout=3000)
-            visits[days] = await wait_parsed(page, lambda text: parse_home_overview(text, days))
-        except Exception:
+            parser = lambda text: parse_home_overview(text, days)
+            try:
+                visits[days] = await wait_parsed(page, parser)
+            except ValueError:
+                # A first-visit Shepherd tour can cover the date selector.
+                await dismiss_home_tour(page)
+                # The time label and dropdown are separate elements, not a named combobox.
+                await page.get_by_text(re.compile(r'^近\s*(7|30)\s*日$')).first.click(timeout=3000)
+                await page.get_by_text(re.compile(rf'^近\s*{days}\s*日$')).last.click(timeout=3000)
+                visits[days] = await wait_parsed(page, parser)
+        except Exception as exc:
+            logger.warning('Douyin home period %s: %s', days, exc)
             warnings.append(f'近 {days} 日主页访问量未取得')
     try:
         await page.goto(DATA_CENTER, wait_until='domcontentloaded', timeout=30000)
@@ -81,11 +108,8 @@ async def collect_profile_data(page):
         for days in (7, 30):
             try:
                 # Work and fan sections have independent date controls.
-                radios = page.get_by_role('radio', name=f'近{days}天', exact=True)
-                await radios.nth(0).click(timeout=3000)
-                work = await wait_parsed(page, lambda text: parse_section(text, '作品数据', WORK_METRICS, days))
-                await radios.nth(1).click(timeout=3000)
-                fans = await wait_parsed(page, lambda text: parse_section(text, '粉丝数据', FAN_METRICS, days))
+                work = await read_period_section(page, '作品数据', WORK_METRICS, days, 0)
+                fans = await read_period_section(page, '粉丝数据', FAN_METRICS, days, 1)
                 if work['period'] != fans['period']:
                     raise ValueError('作品和粉丝统计时段不一致')
                 metrics = work['metrics'] + fans['metrics']
@@ -100,9 +124,11 @@ async def collect_profile_data(page):
                 if days in visits:
                     metrics.append(visits[days])
                 analytics[str(days)] = {'period': work['period'], 'metrics': metrics, 'syncedAt': datetime.now(timezone.utc).isoformat(), 'source': '抖音创作者中心', 'updateNote': '作品和粉丝统计每日10点更新前一日数据；主页访问量每日12点更新。总粉丝量为统计截止日口径'}
-            except Exception:
+            except Exception as exc:
+                logger.warning('Douyin data period %s: %s', days, exc)
                 warnings.append(f'近 {days} 日统计未完整取得，保留上次数据')
-    except Exception:
+    except Exception as exc:
+        logger.warning('Douyin data center: %s', exc)
         warnings.append('数据中心暂不可用，账号资料已采集')
     data.update(analytics=analytics, warnings=warnings)
     return data

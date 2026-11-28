@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 from queue import Queue
 
+from services.desktop_session import handoff_to_desktop, is_desktop_session
 from conf import BASE_DIR
 
 from util._logger import bind_account_name, get_channel_logger
@@ -28,6 +29,8 @@ from .._utils import (
     scrape_user_profile,
 )
 from ..base_platform import BasePlatform
+from .profile_data import collect_profile_data
+from services.account_snapshot import save_snapshot
 
 # ---------------------------------------------------------------------------
 # Constants
@@ -213,137 +216,33 @@ class KuaishouPlatform(BasePlatform):
     # ------------------------------------------------------------------
 
     async def sync_profile(self, cookie_file: str) -> dict:
-        """Sync profile info (name, avatar, stats) from Kuaishou creator centre.
-
-        抓取流程:
-        1. 访问 cp.kuaishou.com/profile
-        2. 点击右上角用户头像触发 popover
-        3. 在 popover 中读取 user-cnt__item(粉丝/关注/获赞)
-        """
+        """同步快手账号资料及平台数据可用状态。"""
         cookie_path = str(Path(BASE_DIR / "cookiesFile" / cookie_file))
         browser = await self.create_browser(headless=True)
         try:
             context = await self.create_context(browser, storage_state=cookie_path)
-            page = await context.new_page()
             try:
-                await page.goto(_KS_UPLOAD_URL, timeout=15000)
-                await page.wait_for_load_state("domcontentloaded")
-                name, avatar = await scrape_user_profile(page)
-                stats = await self._scrape_kuaishou_stats(page)
-                return {"name": name, "avatar": avatar, "stats": stats}
-            except Exception as exc:
-                logger.info(f"[kuaishou] sync_profile error: {exc}")
-                return {"name": "", "avatar": "", "stats": []}
+                page = await context.new_page()
+                return await collect_profile_data(page)
             finally:
                 await context.close()
         finally:
-            try:
-                await browser.close()
-            except Exception:
-                pass
-
-
-    async def _scrape_kuaishou_stats(self, page) -> list:
-            """抓取快手创作者中心右上角弹出的 popover 中的运营数据。
-
-            页面 DOM 结构(参见用户提供的 2026-07-19 抓取样本):
-                <div class="user-info-dpd ...">  <!-- 触发器 -->
-                    <img class="user-info-avatar" src="...">
-                    <div class="user-info-name">菜鸡说电影CJ</div>
-                </div>
-                <!-- 点击后弹出 -->
-                <div class="el-popover ... user-info-popper">
-                    <div class="header-info-card">
-                        <img class="user-image">
-                        <div class="user-name">菜鸡说电影CJ</div>
-                        <div class="user-cnt">
-                            <div class="user-cnt__item">25<span>粉丝</span></div>
-                            <div class="user-cnt__item">7<span>关注</span></div>
-                            <div class="user-cnt__item">125<span>获赞</span></div>
-                        </div>
-                    </div>
-                </div>
-
-            Returns:
-                list[dict]: 按 SORT 排序的运营数据列表
-            """
-            stats = []
-            label_map = {
-                "粉丝": ("user",   1, "粉丝"),
-                "关注": ("follow", 2, "关注"),
-                "获赞": ("like",   3, "获赞"),
-            }
-
-            try:
-                # 点击右上角用户头像触发 popover
-                trigger = page.locator(".user-info-dpd").first
-                if await trigger.count() > 0:
-                    try:
-                        await trigger.click()
-                    except Exception:
-                        pass
-
-                try:
-                    await page.wait_for_selector(".user-cnt__item", timeout=6000)
-                except Exception:
-                    logger.info("[kuaishou stats] 等待 .user-cnt__item 超时")
-
-                raw = await page.evaluate(
-                    '''() => {
-                        const out = [];
-                        document.querySelectorAll('.user-cnt__item').forEach(div => {
-                            // label 在嵌套的 span 里,数字是文本节点
-                            const spans = div.querySelectorAll('span');
-                            let label = '';
-                            spans.forEach(s => {
-                                const t = (s.textContent || '').trim();
-                                if (t) label = t;
-                            });
-                            // 数字 = div 的第一个文本节点(去掉 label span 的内容)
-                            const numText = (div.childNodes[0] ? div.childNodes[0].textContent : '').trim();
-                            if (label) out.push({label, num: numText});
-                        });
-                        return out;
-                    }'''
-                )
-                for item in raw:
-                    label = item.get('label', '')
-                    if label in label_map:
-                        icon, sort_no, name = label_map[label]
-                        try:
-                            count = int(str(item.get('num', '0')).replace(',', '').replace(' ', '') or '0')
-                        except (ValueError, TypeError):
-                            count = 0
-                        stats.append({"ICON": icon, "COUNT": count, "NAME": name, "SORT": sort_no})
-
-                # 关闭 popover(点击页面其他位置)
-                try:
-                    await page.mouse.click(10, 10)
-                except Exception:
-                    pass
-            except Exception as exc:
-                logger.info(f"[kuaishou stats] 抓取失败: {exc}")
-
-            stats.sort(key=lambda x: x.get("SORT", 999))
-            return stats
+            await browser.close()
 
     async def _login_stats_fn(self, page, account_id) -> list:
-        """登录成功后的 stats 抓取入口(供 save_login_result 调用)。
-
-        与 sync_profile 内部共用 _scrape_kuaishou_stats 抓取逻辑,
-        保证"登录后同步"和"同步按钮"看到的运营数据完全一致。
-        """
+        original_url = page.url
         try:
+            data = await collect_profile_data(page)
+            save_snapshot(account_id, data)
+            return data['stats']
+        except Exception:
+            logger.info("[kuaishou login] 扩展资料未完整取得，可在首页重新同步")
+            return []
+        finally:
             try:
-                if not page.url.startswith(_KS_UPLOAD_URL):
-                    await page.goto(_KS_UPLOAD_URL, timeout=15000)
-                    await page.wait_for_load_state("domcontentloaded")
+                await page.goto(original_url, wait_until="domcontentloaded", timeout=15000)
             except Exception:
                 pass
-            return await self._scrape_kuaishou_stats(page)
-        except Exception as exc:
-            logger.info(f"[kuaishou login] _login_stats_fn 抓取失败: {exc}")
-            return []
 
     # ------------------------------------------------------------------
     # Open creator centre — KEEP AS-IS (sync CloakBrowser)
@@ -798,8 +697,11 @@ class KuaishouPlatform(BasePlatform):
             retry = 0
             while True:
                 raise_if_page_closed(page)
+                if not page.url.startswith(_KS_UPLOAD_URL):
+                    raise RuntimeError("上传页面已离开，无法确认视频上传结果")
                 try:
-                    if await page.locator("text=上传中").count() == 0:
+                    if (await page.locator("text=上传中").count() == 0
+                            and await page.locator("div[class*='default-cover']").count() > 0):
                         logger.info("[上传视频] 视频上传成功!")
                         break
                     if retry % 15 == 0:
@@ -835,6 +737,8 @@ class KuaishouPlatform(BasePlatform):
                 logger.info("[定时发布] 开始设置定时发布...")
                 await self._set_schedule_time(page, publish_date)
                 logger.info("[定时发布] 定时发布设置完成")
+
+            handoff_to_desktop()
 
             # ------ Click publish ------
             logger.info("[发布] 正在点击发布按钮...")
@@ -1004,10 +908,13 @@ class KuaishouPlatform(BasePlatform):
                         tag_name = (await tag_name_el.text_content() or "").strip()
                     except Exception:
                         tag_name = ""
-                    await active.click()
-                    logger.info("[填写标签] 选中下拉高亮项: #%s", tag_name or "?")
-                    await asyncio.sleep(0.5)
-                    continue  # 成功选中,跳过空格兜底
+                    if tag_name.lstrip("#").casefold() == tag.casefold():
+                        await active.click()
+                        logger.info("[填写标签] 选中匹配话题: #%s", tag_name)
+                        await asyncio.sleep(0.5)
+                        continue
+                    logger.info("[填写标签] 推荐话题不匹配，保留输入的话题: #%s", tag)
+                    await page.keyboard.press("Escape")
             except Exception as exc:
                 logger.info("[填写标签] 下拉未出现 / 点击失败 (%s),改用空格确认", exc)
 
@@ -1082,7 +989,7 @@ class KuaishouPlatform(BasePlatform):
                 logger.info("[封面] 选择裁剪比例失败(继续上传): %s", ratio_exc)
 
             # 6. Find hidden file input and upload image
-            file_input = modal.locator("input[type='file']")
+            file_input = page.locator("input[type='file'][accept*='image/']")
             logger.info("[封面] 正在上传封面图片...")
             await file_input.wait_for(state="attached", timeout=30000)
             await file_input.set_input_files(thumbnail_path)
@@ -1097,14 +1004,12 @@ class KuaishouPlatform(BasePlatform):
             await asyncio.sleep(2)
 
             # 8. Wait for modal to close
-            try:
-                await modal.wait_for(state="hidden", timeout=30000)
-            except Exception:
-                pass
-
+            await modal.wait_for(state="hidden", timeout=30000)
             logger.info("[封面] 封面设置成功")
         except Exception as exc:
-            logger.info("[封面] 封面设置失败 (非致命): %s", exc)
+            logger.warning("[封面] 封面设置失败: %s", exc)
+            if is_desktop_session():
+                raise RuntimeError("视频封面未完成，请检查平台页面后重试") from exc
 
     # ------------------------------------------------------------------
     # Helper: set image cover (image note)

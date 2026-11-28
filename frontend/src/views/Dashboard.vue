@@ -2,13 +2,13 @@
   <div class="dashboard" v-loading="loading">
     <WorkspaceOverview :accounts="accountStore.accounts" />
     <div class="dashboard-main">
-      <AccountProfileCard :accounts="accountStore.accounts">
+      <AccountProfileCard :accounts="accountStore.accounts" @login-success="handleProfileLoginSuccess">
         <template #creation="{ account }">
           <section class="panel create-panel">
             <div class="section-heading"><h2>新的创作</h2><router-link to="/drafts" aria-label="查看草稿箱">草稿箱 <el-icon><ArrowRight /></el-icon></router-link></div>
             <div class="creation-actions">
               <router-link class="creation-card creation-card-image" to="/image-publish"><img src="/creation/image-note.png" alt="" /><span><strong>发布图文</strong><small>png、jpg、jpeg</small></span></router-link>
-              <router-link class="creation-card creation-card-video" :to="{ path: '/publish-center', query: { platform: account?.platform === '抖音' ? 'douyin' : account?.platform === '小红书' ? 'xiaohongshu' : undefined, account: account?.id, mode: account && !['抖音', '小红书'].includes(account.platform) ? 'multi' : undefined } }"><img src="/creation/video-note.png" alt="" /><span><strong>发布视频</strong><small>支持 mp4、mov</small></span></router-link>
+              <router-link class="creation-card creation-card-video" :to="{ path: '/publish-center', query: { account: account?.id } }"><img src="/creation/video-note.png" alt="" /><span><strong>发布视频</strong><small>支持 mp4、mov</small></span></router-link>
               <router-link class="creation-card creation-card-live" to="/material-management"><img src="/creation/live.png" alt="" /><span><strong>上传素材</strong><small>图片与视频</small></span></router-link>
             </div>
           </section>
@@ -56,14 +56,33 @@
     </div>
     <aside class="dashboard-aside" aria-label="账号状态与发布平台">
       <section class="panel account-panel">
-        <div class="section-heading"><h2>账号状态</h2><span class="muted">共 {{ accountStats.total }} 个</span></div>
-        <div class="account-status-grid" aria-label="最近记录的账号状态">
-          <div class="account-status-item status-normal"><span><CircleCheck :size="14" aria-hidden="true" />正常账号</span><strong>{{ accountStats.normal }}</strong></div>
-          <div class="account-status-item status-abnormal"><span><CircleAlert :size="14" aria-hidden="true" />异常账号</span><strong>{{ accountStats.abnormal }}</strong></div>
+        <div class="section-heading account-heading">
+          <h2>账号状态 <small>{{ accountStats.total }}</small></h2>
+          <el-button size="small" :loading="isChecking" :disabled="isChecking || accountStats.total === 0" @click="handleBatchCheck">{{ isChecking ? '检查中' : checkTotal ? '重新检查' : '检查账号' }}</el-button>
         </div>
-        <p v-if="accountStats.total > accountStats.normal + accountStats.abnormal" class="pending-accounts">另有 {{ accountStats.total - accountStats.normal - accountStats.abnormal }} 个账号待验证</p>
-        <p class="account-status-hint">发布前检查登录状态，避免上传中断。</p>
-        <el-button :loading="isChecking" :disabled="accountStats.total === 0" @click="handleBatchCheck">{{ isChecking ? '正在检查' : '检查账号状态' }}</el-button>
+        <div class="account-status-grid" :aria-label="checkTotal ? '本轮检查的账号状态' : '最近记录的账号状态'">
+          <div class="account-status-item status-normal"><span><CircleCheck :size="14" aria-hidden="true" />正常账号</span><Transition name="status-count" mode="out-in"><strong :key="accountStats.normal">{{ accountStats.normal }}</strong></Transition></div>
+          <div class="account-status-item status-abnormal"><span><CircleAlert :size="14" aria-hidden="true" />异常账号</span><Transition name="status-count" mode="out-in"><strong :key="accountStats.abnormal">{{ accountStats.abnormal }}</strong></Transition></div>
+        </div>
+        <p v-if="!checkTotal && accountStats.total > accountStats.normal + accountStats.abnormal" class="pending-accounts">另有 {{ accountStats.total - accountStats.normal - accountStats.abnormal }} 个账号待验证</p>
+        <p v-if="!checkTotal" class="account-status-hint">发布前检查登录状态，避免上传中断。</p>
+        <div v-if="checkTotal" :class="['check-progress', { complete: !isChecking }]" role="status" aria-live="polite">
+          <div class="check-progress-heading"><LoaderCircle v-if="isChecking" :size="15" class="check-spinner" /><CircleAlert v-else-if="checkFailed" :size="15" /><CircleCheck v-else :size="15" /><strong>{{ isChecking ? '正在检查账号' : checkFailed ? '部分检查失败' : '检查完成' }}</strong><span>{{ checkDone }} / {{ checkTotal }}</span></div>
+          <div class="check-progress-track" role="progressbar" aria-label="账号检查进度" :aria-valuenow="checkDone" :aria-valuemax="checkTotal" aria-valuemin="0"><span :class="{ running: isChecking }" :style="{ width: `${checkDone / checkTotal * 100}%` }" /></div>
+          <p v-if="!isChecking && checkFailed" class="check-current">{{ checkFailed }} 个账号未完成检查，已保留原状态</p>
+        </div>
+        <ul v-if="checkTotal" class="account-check-results" aria-label="本轮账号检查结果">
+          <li v-for="result in checkResults" :key="result.id" :class="['check-result', result.state]">
+            <img v-if="platformList.find(platform => platform.name === result.platform)?.logo" class="check-result-logo" :src="platformList.find(platform => platform.name === result.platform).logo" :alt="result.platform" :title="result.platform" />
+            <span class="check-result-account" :title="`${result.platform} · ${result.name}`"><strong>{{ result.name }}</strong></span>
+            <span class="check-result-state" role="status">
+              <LoaderCircle v-if="result.state === 'checking'" :size="14" class="check-spinner" />
+              <CircleCheck v-else-if="result.state === 'normal'" :size="14" />
+              <CircleAlert v-else-if="['abnormal', 'failed'].includes(result.state)" :size="14" />
+              {{ checkStateLabels[result.state] }}
+            </span>
+          </li>
+        </ul>
       </section>
       <section class="panel platform-panel">
         <div class="section-heading"><h2>发布平台</h2><span class="muted">{{ platformList.length }} 个平台</span></div>
@@ -88,7 +107,7 @@ import AccountProfileCard from '@/components/AccountProfileCard.vue'
 import WorkspaceOverview from '@/components/WorkspaceOverview.vue'
 import LoginDialog from '@/components/LoginDialog.vue'
 import { ArrowRight } from '@/icons'
-import { CircleCheck, CircleAlert, Plus } from '@lucide/vue'
+import { CircleCheck, CircleAlert, Plus, LoaderCircle } from '@lucide/vue'
 import { ElMessage } from 'element-plus'
 import { accountApi } from '@/api/account'
 import { materialsApi } from '@/api/materials'
@@ -102,6 +121,12 @@ const accountStore = useAccountStore()
 const appStore = useAppStore()
 const loading = ref(false)
 const isChecking = ref(false)
+const checkDone = ref(0)
+const checkTotal = ref(0)
+const checkFailed = ref(0)
+const checkingName = ref('')
+const checkResults = ref([])
+const checkStateLabels = { waiting: '等待中', checking: '检查中', normal: '正常', abnormal: '异常', failed: '检查失败' }
 const platformLoginVisible = ref(false)
 const loginPlatformKey = ref('')
 const openPlatformLogin = key => {
@@ -111,25 +136,45 @@ const openPlatformLogin = key => {
 // 批量检查账号
 const handleBatchCheck = async () => {
   if (isChecking.value) return
+  const accounts = [...accountStore.accounts]
+  if (!accounts.length) return
   isChecking.value = true
+  checkDone.value = 0
+  checkFailed.value = 0
+  checkTotal.value = accounts.length
+  checkResults.value = accounts.map(account => ({ id: account.id, name: account.name || '未命名账号', platform: account.platform, state: 'waiting' }))
   try {
-    const res = await accountApi.getValidAccounts()
-    if (res.code === 200 && res.data) {
-      accountStore.setAccounts(res.data)
-      ElMessage.success('账号检查完成')
-    } else {
-      ElMessage.error(res.msg || '检查失败')
+    for (const account of accounts) {
+      const result = checkResults.value.find(item => item.id === account.id)
+      result.state = 'checking'
+      checkingName.value = `${account.platform} · ${account.name || '未命名账号'}`
+      try {
+        const res = await accountApi.checkAccount(account.id)
+        if (res.code !== 200 || ![0, 1].includes(res.data?.status)) throw new Error('未取得账号状态')
+        result.state = res.data.status === 1 ? 'normal' : 'abnormal'
+        accountStore.updateAccount(account.id, { status: res.data.status === 1 ? '正常' : '异常' })
+      } catch {
+        result.state = 'failed'
+        checkFailed.value++
+      } finally {
+        checkDone.value++
+      }
     }
-  } catch (error) {
-    console.error('批量检查失败:', error)
-    ElMessage.error('批量检查失败')
+    if (checkFailed.value) ElMessage.warning(`${checkFailed.value} 个账号检查失败，请稍后重试`)
+    else ElMessage.success('账号检查完成')
   } finally {
     isChecking.value = false
+    checkingName.value = ''
   }
 }
 
 // 账号统计数据 - 从真实数据计算
 const accountStats = computed(() => {
+  if (checkTotal.value) return {
+    total: checkTotal.value,
+    normal: checkResults.value.filter(result => result.state === 'normal').length,
+    abnormal: checkResults.value.filter(result => result.state === 'abnormal').length,
+  }
   const accounts = accountStore.accounts
   const normal = accounts.filter(a => a.status === '正常').length
   const abnormal = accounts.filter(a => a.status !== '正常' && a.status !== '验证中').length
@@ -172,6 +217,15 @@ const recentMaterials = computed(() => {
 const FILE_TYPE_MAP = { video: '视频', image: '图片' }
 const getFileType = (fileType) => FILE_TYPE_MAP[fileType] || '其他'
 
+const handleProfileLoginSuccess = ({ accountId }) => {
+  const result = checkResults.value.find(item => item.id === accountId)
+  if (result && !isChecking.value) {
+    if (result.state === 'failed') checkFailed.value--
+    result.state = 'normal'
+  }
+  fetchDashboardData()
+}
+
 // 加载数据
 const fetchDashboardData = async () => {
   loading.value = true
@@ -202,6 +256,16 @@ const fetchDashboardData = async () => {
 .panel { background: var(--bg-elevated); border: 1px solid var(--border-light); border-radius: 20px; padding: 24px; min-width: 0; } h2 { font-size: 17px; font-weight: 600; margin: 0; }
 p { color: var(--text-secondary); line-height: 1.7; margin: 0; }
 a { color: #2563eb; } .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 24px; } .section-heading a { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
+.check-progress { margin: 12px 0; padding: 10px; border-radius: 10px; background: #eff5ff; color: #2563eb; }
+.check-progress-heading { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.check-progress-heading span { margin-left: auto; font-variant-numeric: tabular-nums; }
+.check-progress-track { height: 5px; margin-top: 10px; background: #dbe7ff; border-radius: 999px; overflow: hidden; }
+.check-progress-track > span { display: block; height: 100%; background: #2563eb; border-radius: inherit; transition: width .3s ease; }
+.check-progress-track > span.running { background-image: linear-gradient(110deg, transparent 25%, #82adff 50%, transparent 75%); background-size: 60px 100%; animation: check-shimmer 1.2s linear infinite; }
+.check-current { margin-top: 8px; color: #526581; font-size: 12px; overflow-wrap: anywhere; }
+.check-spinner { flex-shrink: 0; animation: check-spin 1s linear infinite; }
+@keyframes check-spin { to { transform: rotate(360deg); } }
+@keyframes check-shimmer { to { background-position: 60px 0; } }
 .muted { color: var(--text-muted); font-size: 12px; }
 .dashboard-main { container-type: inline-size; container-name: profile-workspace; }
 .create-panel { display: flex; flex-direction: column; padding: 14px; border: 0; border-radius: 20px; }
@@ -235,14 +299,19 @@ a { color: #2563eb; } .section-heading { display: flex; align-items: center; jus
 .status-abnormal { background: #fff1f2; border-color: #ffc9ce; color: #df3045; }
 .account-panel .account-status-hint { margin: 10px 0; font-size: 12px; color: var(--text-secondary); }
 .account-panel .pending-accounts { margin-top: 10px; color: var(--text-muted); font-size: 12px; }
-.account-panel .el-button { width: 100%; }
+.account-heading h2 { display: flex; align-items: center; gap: 7px; }
+.account-heading h2 small { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 7px; background: #f2f4f7; color: var(--text-secondary); font-size: 12px; font-weight: 500; }
+.account-heading .el-button { border-radius: 999px; font-size: 11px; padding: 0 10px; }
+.check-progress.complete { background: #f6f8fb; color: var(--text-secondary); }
+.check-progress.complete .check-progress-track { display: none; }
+.check-result-logo { width: 22px; height: 22px; object-fit: contain; border-radius: 6px; flex-shrink: 0; }
 .platform-list { display: flex; flex-direction: column; gap: 6px; max-height: 500px; overflow: auto; }.platform-list a { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: var(--text-primary); font-size: 13px; }.platform-list img { width: 28px; height: 28px; border-radius: 8px; object-fit: contain; }.platform-list small { margin-left: auto; color: var(--text-muted); font-size: 12px; }.platform-list .connected { color: #2563eb; }.size-cell,.time-cell { font-size: 12px; color: var(--text-secondary); }.type-tag { padding: 4px 8px; background: #f2f4f7; border-radius: 5px; font-size: 12px; }
 .platform-entry { position: relative; flex-shrink: 0; border-radius: 8px; }
 .platform-list .platform-entry-link { position: relative; padding-right: 84px; min-height: 48px; }
 .platform-entry-link > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .platform-entry-link > img { flex-shrink: 0; }
 .platform-list .platform-count { position: absolute; right: 0; transition: opacity .2s ease, transform .3s ease; }
-.platform-add-button { position: absolute; right: 0; top: 50%; display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 7px 8px; border: 1px solid var(--platform-accent); border-radius: 7px; background: var(--platform-accent); color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; opacity: 0; pointer-events: none; transform: translate(12px, -50%); transition: opacity .3s ease, transform .35s cubic-bezier(.22, 1, .36, 1), background-color .2s ease; }
+.platform-add-button { position: absolute; right: 0; top: 50%; display: inline-flex; align-items: center; justify-content: center; gap: 3px; padding: 7px 8px; border: 1px solid var(--platform-accent); border-radius: 7px; background: var(--platform-accent); color: #fff; font-size: 11px; font-weight: 700; white-space: nowrap; cursor: pointer; opacity: 0; pointer-events: none; transform: translate(-12px, -50%); transition: opacity .3s ease, transform .35s cubic-bezier(.22, 1, .36, 1), background-color .2s ease; }
 .platform-entry:hover .platform-add-button, .platform-entry:focus-within .platform-add-button { opacity: 1; pointer-events: auto; transform: translate(0, -50%); }
 .platform-entry:hover .platform-count, .platform-entry:focus-within .platform-count { opacity: 0; transform: translateX(-8px); }
 .platform-add-button:hover { background: color-mix(in srgb, var(--platform-accent) 88%, black); border-color: color-mix(in srgb, var(--platform-accent) 88%, black); }
@@ -261,4 +330,18 @@ a { color: #2563eb; } .section-heading { display: flex; align-items: center; jus
 }
 @media(max-width: 1200px) { .dashboard { grid-template-columns: minmax(0, 1fr); }.dashboard-aside { display: grid; grid-template-columns: 1fr 1fr; }.platform-list { max-height: 260px; } }
 @media(max-width: 760px) { .dashboard-aside { grid-template-columns: 1fr; }.panel { padding: 20px; }.muted { display: none; } }
+.account-check-results { list-style: none; margin: 0; padding: 0; max-height: 180px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #d5dce7 transparent; }
+.check-result { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; padding: 6px; border-radius: 8px; transition: background-color .25s ease; }
+.check-result.checking { background: #eff5ff; }
+.check-result-account { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.check-result-account strong { font-size: 12px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.check-result-state { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; color: var(--text-muted); font-size: 11px; }
+.checking .check-result-state { color: #2563eb; }
+.normal .check-result-state { color: #078443; }
+.abnormal .check-result-state { color: #df3045; }
+.failed .check-result-state { color: #b45309; }
+.status-count-enter-active, .status-count-leave-active { transition: opacity .15s ease, transform .15s ease; }
+.status-count-enter-from { opacity: 0; transform: translateY(5px); }
+.status-count-leave-to { opacity: 0; transform: translateY(-5px); }
+@media (prefers-reduced-motion: reduce) { .check-spinner, .check-progress-track > span.running { animation: none; } .check-progress-track > span, .platform-add-button, .platform-count, .check-result, .status-count-enter-active, .status-count-leave-active { transition: none; } }
 </style>

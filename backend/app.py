@@ -589,7 +589,11 @@ def sync_profile():
                 raise ValueError("未能读取账号资料，请检查登录状态后重试")
             data = save_snapshot(account_id, result)
             return jsonify({"code": 200, "msg": "同步完成", "data": data})
+        except asyncio.TimeoutError:
+            logger.warning("[profile sync] account=%s timed out", account_id)
+            return jsonify({"code": 504, "msg": "平台响应超时，已保留上次数据，请稍后重试。"}), 504
         except Exception:
+            logger.exception("[profile sync] account=%s failed", account_id)
             return jsonify({"code": 502, "msg": "同步未完成，已保留上次数据。请确认账号登录有效后重试。"}), 502
     finally:
         _profile_sync_lock.release()
@@ -653,18 +657,48 @@ def login():
     if not platform:
         return jsonify({"code": 400, "msg": "不支持的平台类型"}), 400
 
+    embedded = request.args.get('embedded') == '1'
+    if embedded and int(type_str) not in (1, 2, 3, 4, 5):
+        return jsonify({'code': 400, 'msg': '该平台暂未接入内置扫码登录'}), 400
+    cancelled = threading.Event()
     status_queue = Queue()
     active_queues[id_str] = status_queue
 
     def _cleanup():
+        cancelled.set()
         active_queues.pop(id_str, None)
 
     def _run_login():
         try:
-            asyncio.run(platform.login(id_str, status_queue, account_id=account_id))
+            if embedded:
+                from services.embedded_login import embedded_login
+                async def run_embedded():
+                    task = asyncio.create_task(embedded_login(platform, status_queue, cancelled, account_id))
+                    try:
+                        for _ in range(180):
+                            if cancelled.is_set() or task.done():
+                                break
+                            await asyncio.sleep(1)
+                        if not task.done():
+                            task.cancel()
+                            status_queue.put(json.dumps({'status': 'error', 'msg': '登录已取消或二维码超时，请重试'}))
+                        await task
+                    except asyncio.CancelledError:
+                        pass
+                    finally:
+                        if not task.done():
+                            task.cancel()
+                            await asyncio.gather(task, return_exceptions=True)
+                asyncio.run(run_embedded())
+            else:
+                asyncio.run(platform.login(id_str, status_queue, account_id=account_id))
         except asyncio.CancelledError:
             logger.info(f"[login] 用户关闭了浏览器，{platform.platform_name} 登录取消")
             status_queue.put(json.dumps({"status": "error", "msg": "用户关闭了浏览器"}))
+
+        except Exception:
+            logger.exception('[login] 登录失败')
+            status_queue.put(json.dumps({'status': 'error', 'msg': '登录页面加载失败，请重试'}))
 
     thread = threading.Thread(
         target=_run_login,

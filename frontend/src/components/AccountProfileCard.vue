@@ -40,7 +40,7 @@
         <span>共 <strong>{{ accounts.length }}</strong> 个账号</span>
         <span>已接入 <strong>{{ platformCount }}</strong> 个平台</span>
         <router-link to="/account-management">{{ currentAccount ? '管理账号' : '添加账号' }}<ChevronRight :size="14" /></router-link>
-        <router-link v-if="currentAccount?.status === '异常'" class="relogin-link" to="/account-management">前往重新登录</router-link>
+        <el-button v-if="currentAccount && statusClass === 'expired'" type="primary" size="small" round @click="openRelogin">重新登录</el-button>
       </div>
     </div>
   </section>
@@ -48,10 +48,10 @@
   </div>
   <section v-if="currentAccount && [1, 3, 4, 5].includes(Number(currentAccount.type))" class="analytics-panel">
     <div class="analytics-heading">
-      <h2>账号数据概览</h2>
+      <div class="analytics-title"><h2>账号数据概览</h2><span v-if="syncing" class="sync-indicator sync-running" role="status" aria-live="polite"><LoaderCircle :size="16" aria-hidden="true" />正在同步数据</span><span v-else-if="syncFailureLabel" class="sync-indicator sync-failed" role="alert"><CircleAlert :size="16" aria-hidden="true" />{{ syncFailureLabel }}</span><span v-else-if="overview?.syncedAt && overview?.metrics?.length" class="sync-indicator sync-success" role="status"><CircleCheck :size="16" aria-hidden="true" />同步成功</span></div>
       <div class="analytics-actions">
         <button v-for="days in (Number(currentAccount.type) === 4 ? [] : [7, 30])" :key="days" :aria-pressed="selectedDays === days" @click="selectedDays = days">近 {{ days }} 日</button>
-        <el-button :loading="syncing" @click="refreshProfile">更新数据</el-button>
+        <el-button :loading="syncing" :disabled="syncing" @click="refreshProfile">{{ syncing ? '同步中…' : '更新数据' }}</el-button>
       </div>
     </div>
     <div class="sync-details">
@@ -64,18 +64,32 @@
     </div>
     <p v-else class="sync-caption">{{ syncing ? '正在读取账号资料和核心统计…' : Number(currentAccount.type) === 4 ? '已接入账号资料与累计统计；近期统计尚未接入。' : '暂无该时段数据，点击“更新数据”同步。' }}</p>
   </section>
+  <LoginDialog v-model="reloginVisible" mode="relogin" :account="reloginAccount" @success="onReloginSuccess" />
 </template>
 
 <script setup>
 import { computed, ref, watch } from 'vue'
-import { UserRound, Copy, ChevronRight, ArrowLeftRight, Check, CircleCheck, CircleAlert } from '@lucide/vue'
+import { UserRound, Copy, ChevronRight, ArrowLeftRight, Check, CircleCheck, CircleAlert, LoaderCircle } from '@lucide/vue'
 import { ElMessage } from 'element-plus'
 import { getPlatformById } from '@/config/platforms'
 import { proxyAvatar } from '@/utils/avatar'
 import { selectProfileAccount } from '@/utils/accountProfile'
 import { useAccountStore } from '@/stores/account'
+import LoginDialog from '@/components/LoginDialog.vue'
 
 const props = defineProps({ accounts: { type: Array, default: () => [] } })
+const emit = defineEmits(['login-success'])
+const reloginVisible = ref(false)
+const reloginAccount = ref(null)
+function openRelogin() {
+  if (!currentAccount.value) return
+  reloginAccount.value = { ...currentAccount.value }
+  reloginVisible.value = true
+}
+function onReloginSuccess({ accountId }) {
+  if (accountId) accountStore.updateAccount(accountId, { status: '正常' })
+  emit('login-success', { accountId })
+}
 const storageKey = 'dashboard_profile_account_id'
 const selectedId = ref(localStorage.getItem(storageKey))
 const switcherVisible = ref(false)
@@ -92,6 +106,12 @@ function changeTone(metric) {
 const overview = computed(() => currentAccount.value?.analytics?.[selectedDays.value])
 const syncing = computed(() => accountStore.syncingIds.has(currentAccount.value?.id))
 const syncError = computed(() => accountStore.syncErrors[currentAccount.value?.id])
+const syncFailureLabel = computed(() => {
+  if (syncError.value) return '同步失败'
+  const warnings = currentAccount.value?.warnings || []
+  if (warnings.some(message => /统计未完整取得|数据中心暂不可用/.test(message))) return '统计同步失败'
+  return warnings.some(message => /未取得|失败|未完成/.test(message)) ? '部分同步失败' : ''
+})
 const syncNotice = computed(() => {
   const grouped = new Map()
   for (const warning of currentAccount.value?.warnings || []) {
@@ -107,6 +127,7 @@ const syncNotice = computed(() => {
   return [...new Set(notices)].join('；')
 })
 async function refreshProfile() {
+  if (!currentAccount.value || syncing.value) return
   try { await accountStore.syncAccount(currentAccount.value.id) } catch { /* error shown above cached metrics */ }
 }
 const avatarUrl = computed(() => proxyAvatar(currentAccount.value?.avatar || ''))
@@ -153,6 +174,13 @@ async function copyAccountId() {
 .analytics-panel { background: var(--bg-elevated); border: 1px solid var(--border-light); border-radius: 20px; padding: 24px; min-width: 0; }
 .analytics-heading, .analytics-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .analytics-heading { justify-content: space-between; }
+.analytics-title { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.sync-indicator { display: inline-flex; align-items: center; gap: 7px; padding: 6px 10px; border-radius: 999px; color: #2563eb; background: #edf3ff; font-size: 13px; font-weight: 600; }
+.sync-indicator.sync-failed { color: #dc2626; background: #fff1f2; border: 1px solid #fecdd3; }
+.sync-indicator.sync-success { color: #15803d; background: #ecfdf3; border: 1px solid #bbf7d0; }
+.sync-indicator.sync-running svg { animation: profile-sync-spin 1s linear infinite; }
+@keyframes profile-sync-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sync-indicator svg { animation: none; } }
 .analytics-heading h2 { font-size: 17px; margin: 0; }
 .analytics-actions > button:not(.el-button) { border: 0; background: transparent; color: #626872; padding: 6px 8px; cursor: pointer; font: inherit; }
 .analytics-actions > button[aria-pressed="true"] { background: #edf1f6; border-radius: 6px; color: #171717; }
@@ -160,7 +188,7 @@ async function copyAccountId() {
 .sync-details { display: grid; gap: 5px; margin-top: 14px; }
 .sync-details .sync-caption { margin: 0; line-height: 1.65; }
 .sync-period { color: #2563eb; font-weight: 600; }
-.sync-time { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.sync-time { color: var(--text-primary); font-weight: 650; font-variant-numeric: tabular-nums; }
 .sync-separator { margin: 0 8px; color: var(--text-muted); }
 .sync-note-label { color: var(--text-secondary); font-weight: 600; margin-right: 8px; }
 .sync-details .sync-warning { display: flex; align-items: baseline; gap: 5px; color: #b65b12; }
@@ -215,7 +243,7 @@ h1 { margin: 0; font-size: 21px; font-weight: 700; line-height: 1.4; overflow-wr
 .text-button { color: #2563eb; font-size: 12px; }.expand-button { margin-top: 4px; }
 .account-id { display: flex; gap: 6px; align-items: center; margin-top: 0; color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .profile-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 16px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-light); font-size: 12px; color: var(--text-secondary); }
-.profile-footer strong { font-weight: 600; color: var(--text-primary); }.profile-footer a { display: inline-flex; align-items: center; gap: 4px; color: #2563eb; }.profile-footer .relogin-link { color: #b45309; }
+.profile-footer strong { font-weight: 600; color: var(--text-primary); }.profile-footer a { display: inline-flex; align-items: center; gap: 4px; color: #2563eb; }
 .switch-button { align-self: center; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border: 1px solid #e8eaee; border-radius: 8px; font-size: 12px; color: #525861; white-space: nowrap; }.switch-button:hover { background: #f8f8f8; }
 .account-switcher { max-height: 340px; overflow-y: auto; }.switcher-hint { color: #9298a1; font-size: 12px; margin-bottom: 14px; }.account-group h2 { font-size: 12px; font-weight: 600; color: #737982; margin: 12px 8px 6px; }
 .account-option { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px; border-radius: 8px; text-align: left; }.account-option:hover,.account-option.selected { background: #f3f4f5; }.option-text { min-width: 0; flex: 1; }.option-text strong { display: block; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }.option-text small { display: block; margin-top: 3px; font-size: 11px; color: #9298a1; }

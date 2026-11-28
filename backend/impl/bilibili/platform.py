@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 from queue import Queue
 
+from services.desktop_session import handoff_to_desktop
 from conf import BASE_DIR
 
 from util._logger import bind_account_name, get_channel_logger
@@ -31,6 +32,8 @@ from .._utils import (
     scrape_bilibili_profile,
 )
 from ..base_platform import BasePlatform
+from .profile_data import collect_profile_data
+from services.account_snapshot import save_snapshot
 
 BILIBILI_UPLOAD_URL = "https://member.bilibili.com/platform/upload/video/frame"
 BILIBILI_MANAGE_URL = "https://member.bilibili.com/platform/upload-manager/article"
@@ -212,7 +215,7 @@ class BilibiliPlatform(BasePlatform):
                     account_id=account_id,
                     # 登录成功后在同一个 session 内补抓 stats(粉丝/点赞/收藏/投币/...),
                     # 避免登录后还需用户再点"同步"才能看到运营数据。
-                    # 与 sync_profile 内部抓取逻辑共用同一个 _scrape_bilibili_stats 方法。
+                    # 登录后同步账号资料和核心统计。
                     stats_fn=self._login_stats_fn,
                 )
                 success = True
@@ -264,172 +267,34 @@ class BilibiliPlatform(BasePlatform):
     # ------------------------------------------------------------------
 
     async def sync_profile(self, cookie_file: str) -> dict:
-        """Sync profile info (name, avatar, stats) from Bilibili creator centre.
-
-        抓取流程(无头模式):
-        1. 访问 https://account.bilibili.com/account/home 抓 name/avatar
-        2. 跳转到 https://member.bilibili.com/platform/home 抓 8 项 stats
-           (播放量/评论/弹幕/点赞/分享/收藏/投币/粉丝总数)
-
-        共 8 项运营数据。前端会按 SORT 排序后展示前 3 项(粉丝/点赞/收藏),
-        其余进入"更多"悬浮窗展示全部 8 项。
-        """
+        """同步账号资料、累计指标以及近 7/30 日核心统计。"""
         cookie_path = str(Path(BASE_DIR / "cookiesFile" / cookie_file))
-
         browser = await self.create_browser(headless=True)
         try:
             context = await self.create_context(browser, storage_state=cookie_path)
-            page = await context.new_page()
             try:
-                # Step 1: 抓 name/avatar
-                try:
-                    await page.goto("https://account.bilibili.com/account/home",
-                                    wait_until="networkidle", timeout=30000)
-                    name, avatar = await scrape_bilibili_profile(page)
-                except Exception as exc:
-                    logger.info(f"[bilibili] 抓 name/avatar 失败: {exc}")
-                    name, avatar = "", ""
-
-                # Step 2: 跳到创作中心抓 stats
-                try:
-                    await page.goto("https://member.bilibili.com/platform/home",
-                                    wait_until="networkidle", timeout=30000)
-                    stats = await self._scrape_bilibili_stats(page)
-                except Exception as exc:
-                    logger.info(f"[bilibili] 抓 stats 失败(不影响 name/avatar): {exc}")
-                    stats = []
-
-                return {"name": name, "avatar": avatar, "stats": stats}
-            except Exception as e:
-                logger.info(f"[bilibili] sync profile failed: {e}")
-                return {"name": "", "avatar": "", "stats": []}
+                page = await context.new_page()
+                return await collect_profile_data(page)
             finally:
-                try:
-                    await page.close()
-                except Exception:
-                    pass
-                try:
-                    await context.close()
-                except Exception:
-                    pass
+                await context.close()
         finally:
-            try:
-                await browser.close()
-            except Exception:
-                pass
+            await browser.close()
 
     async def _login_stats_fn(self, page, account_id) -> list:
-        """登录成功后的 stats 抓取入口(供 save_login_result 调用)。
-
-        与 sync_profile 内部共用同一个 _scrape_bilibili_stats 抓取逻辑,
-        保证"登录后同步"和"同步按钮"看到的运营数据完全一致。
-        """
+        """复用登录页面采集，失败不影响登录完成。"""
+        original_url = page.url
         try:
-            await page.goto(
-                "https://member.bilibili.com/platform/home",
-                wait_until="networkidle",
-                timeout=30000,
-            )
-            return await self._scrape_bilibili_stats(page)
-        except Exception as exc:
-            logger.info(f"[bilibili login] _login_stats_fn 抓取失败: {exc}")
+            data = await asyncio.wait_for(collect_profile_data(page), timeout=85)
+            save_snapshot(account_id, data)
+            return data['stats']
+        except Exception:
+            logger.info("[bilibili login] 扩展资料未完整取得，可在首页重新同步")
             return []
-
-
-    async def _scrape_bilibili_stats(self, page) -> list:
-            """抓取 B 站创作中心首页的 8 项运营数据。
-
-            页面 DOM 结构(参见用户提供的 2026-07-19 抓取样本):
-                <div class="video section">
-                  <div class="section-row first">
-                    <div class="data-card ct-info-card"><div class="name">播放量</div><div class="value">1,114</div></div>
-                    <div class="data-card ct-info-card"><div class="name">评论</div><div class="value">15</div></div>
-                    <div class="data-card ct-info-card"><div class="name">弹幕</div><div class="value">2</div></div>
-                  </div>
-                  <div class="section-row">
-                    <div class="data-card"><div class="name">点赞</div><div class="value">83</div></div>
-                    <div class="data-card"><div class="name">分享</div><div class="value">2</div></div>
-                    <div class="data-card"><div class="name">收藏</div><div class="value">21</div></div>
-                    <div class="data-card"><div class="name">投币</div><div class="value">24</div></div>
-                  </div>
-                </div>
-                <div class="data-right">
-                  <div class="fan-overview">
-                    <div class="fan-item">
-                      <div class="fan-label"><span>粉丝总数</span></div>
-                      <div class="fan-num">1</div>
-                    </div>
-                  </div>
-                </div>
-
-            Returns:
-                list[dict]: 按 SORT 排序的运营数据列表
-            """
-            stats = []
-            # label_map: B 站页面上的中文名 -> (ICON, SORT, 标准化 NAME)
-            # 8 项全部写入 stats;卡片只展示前 3 项(粉丝/点赞/收藏),
-            # 鼠标悬停"更多"占位时通过悬浮窗展示全部 8 项。
-            label_map = {
-                "播放量":  ("play",  5, "播放量"),
-                "评论":    ("chat",  6, "评论"),
-                "弹幕":    ("chat",  7, "弹幕"),
-                "点赞":    ("like",  2, "点赞"),
-                "分享":    ("share", 8, "分享"),
-                "收藏":    ("star",  3, "收藏"),
-                "投币":    ("coin",  4, "投币"),
-                "粉丝总数": ("user",  1, "粉丝"),
-            }
-
-            def _parse_int(text: str) -> int:
-                try:
-                    return int(str(text or '0').replace(',', '').replace(' ', '') or '0')
-                except (ValueError, TypeError):
-                    return 0
-
+        finally:
             try:
-                try:
-                    await page.wait_for_selector(".data-card .value, .fan-num", timeout=10000)
-                except Exception:
-                    logger.info("[bilibili stats] 等待 .data-card/.fan-num 超时")
-
-                raw = await page.evaluate(
-                    '''() => {
-                        const out = [];
-                        // 视频数据 section: 每个 .data-card 里有 .name 和 .value
-                        document.querySelectorAll('.data-card').forEach(card => {
-                            const nameEl = card.querySelector('.name');
-                            const valEl = card.querySelector('.value');
-                            if (!nameEl || !valEl) return;
-                            const name = nameEl.textContent.trim();
-                            // 去掉图标和空格,只留文字
-                            const clean = name.replace(/\\s+/g, '');
-                            out.push({label: clean, num: valEl.textContent.trim()});
-                        });
-                        // 粉丝概览: .fan-item .fan-label .fan-num
-                        document.querySelectorAll('.fan-item').forEach(item => {
-                            const labelEl = item.querySelector('.fan-label');
-                            const numEl = item.querySelector('.fan-num');
-                            if (!labelEl || !numEl) return;
-                            // fan-label 第一个 span 是文字
-                            const span = labelEl.querySelector('span');
-                            const label = span ? span.textContent.trim() : '';
-                            out.push({label, num: numEl.textContent.trim()});
-                        });
-                        return out;
-                    }'''
-                )
-
-                for item in raw:
-                    label = item.get('label', '')
-                    if label in label_map:
-                        icon, sort_no, name = label_map[label]
-                        count = _parse_int(item.get('num', '0'))
-                        stats.append({"ICON": icon, "COUNT": count, "NAME": name, "SORT": sort_no})
-            except Exception as exc:
-                logger.info(f"[bilibili stats] 抓取失败: {exc}")
-
-            stats.sort(key=lambda x: x.get("SORT", 999))
-            return stats
+                await page.goto(original_url, wait_until="domcontentloaded", timeout=15000)
+            except Exception:
+                pass
 
     # ------------------------------------------------------------------
     # Open creator center
@@ -724,6 +589,8 @@ class BilibiliPlatform(BasePlatform):
                 logger.info("[发布调试] 合集(collection)  : %s", bili_collection_name or "(无)")
                 logger.info("[发布调试] ========================================")
                 logger.info("=" * 60)
+
+                handoff_to_desktop()
 
                 if _PUBLISH_DRY_RUN:
                     logger.warning("[发布调试] DRY_RUN 已开启 —— 跳过实际点击提交,流程到此结束(不发布)")

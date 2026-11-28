@@ -4,14 +4,33 @@
     :style="{ background: '#fff', maxWidth: 'calc(100vw - 24px)' }"
     :model-value="modelValue"
     :title="dialogTitle"
-    :width="mode === 'relogin' ? '420px' : '760px'"
+    :width="mode === 'relogin' || directPlatform ? '420px' : '760px'"
     :close-on-click-modal="false"
     @update:model-value="$emit('update:modelValue', $event)"
     @open="onDialogOpen"
     @close="handleClose"
   >
     <!-- add 模式: 平台卡片网格(扁平横向) -->
-    <div v-if="mode === 'add'" class="login-dialog-body">
+    <div v-if="directPlatform" class="login-dialog-body relogin-body">
+      <div class="relogin-card">
+        <img :src="directPlatform.logo" :alt="directPlatform.name" class="platform-logo" />
+        <template v-if="cardStates[directPlatform.key]?.status === 'logging'">
+          <img v-if="loginImages[directPlatform.key]" :src="loginImages[directPlatform.key]" class="embedded-login-screen" :alt="`${directPlatform.name}扫码登录页面`" />
+          <el-icon v-else class="loading-icon is-loading"><Loading /></el-icon>
+          <p class="relogin-hint">{{ loginImages[directPlatform.key] ? '使用对应 App 扫码，并在手机上确认登录' : '正在加载二维码…' }}</p>
+          <button class="retry-btn" type="button" @click="retryLogin(directPlatform.key)">刷新二维码</button>
+        </template>
+        <template v-else-if="cardStates[directPlatform.key]?.status === 'success'">
+          <el-icon class="success-icon"><Select /></el-icon>
+          <p class="relogin-hint">登录成功，账号已添加</p>
+        </template>
+        <template v-else-if="cardStates[directPlatform.key]?.status === 'fail'">
+          <p class="status-text fail-text">{{ cardStates[directPlatform.key].errMsg || '登录失败' }}</p>
+          <button class="retry-btn" type="button" @click="retryLogin(directPlatform.key)">重新加载</button>
+        </template>
+      </div>
+    </div>
+    <div v-else-if="mode === 'add'" class="login-dialog-body">
       <p class="dialog-hint">选择一个平台，连接你的创作账号</p>
       <div v-if="cardList.length === 0" class="empty-state">
         所有渠道都已加入黑名单,请先在系统设置中移除后再来登录
@@ -52,6 +71,11 @@
             </div>
           </div>
 
+          <div v-if="p.status === 'logging' && [1, 2, 3, 4, 5].includes(p.id)" class="embedded-add-login" @click.stop>
+            <img v-if="loginImages[p.key]" :src="loginImages[p.key]" class="embedded-login-screen" :alt="`${p.name}扫码登录页面`" />
+            <p>{{ loginImages[p.key] ? '请使用对应 App 扫码，并在手机上确认' : '正在加载二维码…' }}</p>
+            <button class="retry-btn" type="button" @click="retryLogin(p.key)">刷新二维码</button>
+          </div>
           <!-- 右侧操作 -->
           <div class="platform-action">
             <button v-if="p.status === 'logging'" class="mini-btn" type="button" @click.stop="cancelLogin(p.key)">取消</button>
@@ -72,7 +96,9 @@
         <div class="platform-name">{{ reloginPlatform.name }}</div>
         <template v-if="reloginStatus === 'logging'">
           <el-icon class="loading-icon is-loading"><Loading /></el-icon>
-          <div class="status-text">登录中...</div>
+          <div class="status-text">{{ embeddedRelogin ? '请扫码登录' : '登录中...' }}</div>
+          <img v-if="loginImage" :src="loginImage" class="embedded-login-screen" alt="平台扫码登录页面" />
+          <button v-if="embeddedRelogin" class="retry-btn" type="button" @click="startRelogin">刷新登录二维码</button>
         </template>
         <template v-else-if="reloginStatus === 'success'">
           <el-icon class="success-icon"><Select /></el-icon>
@@ -83,7 +109,9 @@
           <div class="status-text fail-text">{{ reloginErrMsg || '登录失败' }}</div>
           <button class="retry-btn" type="button" @click="startRelogin">重试</button>
         </template>
-        <p class="relogin-hint">正在打开浏览器,请在弹出的浏览器窗口中完成登录</p>
+        <p class="relogin-hint">{{ props.account?.name || '当前账号' }}</p>
+        <p v-if="reloginStatus === 'logging'" class="relogin-hint">{{ embeddedRelogin ? '使用对应平台 App 扫描上方二维码，并在手机上确认。三分钟未完成将自动结束。' : '请在打开的平台登录窗口中扫码验证，完成后此页面会自动更新。' }}</p>
+        <p v-else-if="reloginStatus === 'success'" class="relogin-hint">验证完成，账号状态已更新。</p>
       </div>
       <div v-else class="empty-state">账号信息异常</div>
     </div>
@@ -97,7 +125,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed } from 'vue'
+import { ref, reactive, computed, onBeforeUnmount } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Loading, Select, CloseBold } from '@/icons'
 import { useAppStore } from '@/stores/app'
@@ -119,6 +147,9 @@ const cardStates = reactive({})  // key -> { status, errMsg }
 const eventSources = new Map()   // key -> EventSource(非响应式)
 
 // relogin 模式: 单卡片状态
+const loginImages = reactive({})
+const loginImage = ref('')
+const embeddedRelogin = computed(() => props.mode === 'relogin' && [1, 2, 3, 4, 5].includes(Number(props.account?.type)))
 const reloginStatus = ref('idle')
 const reloginErrMsg = ref('')
 const reloginPlatform = computed(() => {
@@ -126,6 +157,11 @@ const reloginPlatform = computed(() => {
   return getPlatformByName(props.account.platform)
 })
 const reloginKey = computed(() => reloginPlatform.value?.key)
+
+const directPlatform = computed(() => {
+  const platform = getPlatformByKey(props.platformKey)
+  return props.mode === 'add' && platform && [1, 2, 3, 4, 5].includes(platform.id) && !appStore.isPlatformDisabled(platform.key) ? platform : null
+})
 
 const dialogTitle = computed(() => {
   if (props.mode === 'relogin' && reloginPlatform.value) {
@@ -153,6 +189,7 @@ function setCardStatus(key, status, errMsg = '') {
 function onDialogOpen() {
   if (props.mode === 'add') {
     initCardStates()
+    if (directPlatform.value) startLogin(directPlatform.value.key)
   } else if (props.mode === 'relogin') {
     startRelogin()
   }
@@ -168,6 +205,8 @@ function handleClose() {
   for (const key of eventSources.keys()) closeSSE(key)
 }
 
+onBeforeUnmount(handleClose)
+
 // ===== SSE 逻辑 =====
 function startLogin(platformKey, accountId = null) {
   const platform = getPlatformByKey(platformKey)
@@ -177,6 +216,10 @@ function startLogin(platformKey, accountId = null) {
   const tempId = crypto.randomUUID()
   const baseUrl = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5409'
   let url = `${baseUrl}/login?type=${type}&id=${encodeURIComponent(tempId)}`
+  loginImage.value = ''
+  delete loginImages[platformKey]
+  const embedded = [1, 2, 3, 4, 5].includes(platform.id)
+  if (embedded) url += '&embedded=1'
   if (accountId) {
     url += `&account_id=${encodeURIComponent(accountId)}`
   }
@@ -191,6 +234,7 @@ function startLogin(platformKey, accountId = null) {
   eventSources.set(platformKey, es)
 
   es.onmessage = (event) => {
+    if (eventSources.get(platformKey) !== es) return
     let result
     try {
       result = JSON.parse(event.data)
@@ -199,6 +243,11 @@ function startLogin(platformKey, accountId = null) {
       return
     }
 
+    if (result.status === 'qr' && embedded && typeof result.image === 'string' && result.image.startsWith('data:image/jpeg;base64,')) {
+      if (props.mode === 'relogin') loginImage.value = result.image
+      else loginImages[platformKey] = result.image
+      return
+    }
     if (result.status === '200') {
       setCardStatus(platformKey, 'success')
       closeSSE(platformKey)
@@ -232,6 +281,7 @@ function startLogin(platformKey, accountId = null) {
   }
 
   es.onerror = () => {
+    if (eventSources.get(platformKey) !== es) return
     // 成功后 closeSSE 也会触发 onerror,需检查状态防误判
     if (cardStates[platformKey]?.status === 'success') return
     if (props.mode === 'relogin' && reloginStatus.value === 'success') return
@@ -249,6 +299,7 @@ function startLogin(platformKey, accountId = null) {
 
 function closeSSE(platformKey) {
   const es = eventSources.get(platformKey)
+  delete loginImages[platformKey]
   if (es) {
     es.close()
     eventSources.delete(platformKey)
@@ -281,6 +332,7 @@ function startRelogin() {
 function cancelRelogin() {
   if (reloginKey.value) closeSSE(reloginKey.value)
   reloginStatus.value = 'idle'
+  loginImage.value = ''
   ElMessage.info('已取消登录')
 }
 </script>
@@ -443,6 +495,10 @@ function cancelRelogin() {
 }
 
 /* relogin 模式 */
+.embedded-add-login { grid-column: 1 / -1; width: 100%; order: 3; font-size: 12px; text-align: center; }
+.platform-card:has(.embedded-add-login) { grid-column: 1 / -1; flex-wrap: wrap; }
+.embedded-add-login .embedded-login-screen { max-width: 340px; margin: 12px auto; }
+.embedded-login-screen { display: block; width: 100%; height: auto; border-radius: 12px; margin: 12px 0; }
 .relogin-body {
   display: flex;
   justify-content: center;
@@ -455,7 +511,9 @@ function cancelRelogin() {
   padding: 32px 24px;
   border: 1px solid $border;
   border-radius: $radius-card;
-  min-width: 280px;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .relogin-hint {

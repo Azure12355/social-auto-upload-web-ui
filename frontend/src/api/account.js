@@ -7,6 +7,10 @@ export const accountApi = {
     return http.get('/getValidAccounts')
   },
 
+  checkAccount(id) {
+    return http.get('/checkAccount', { id })
+  },
+
   // 获取账号列表（不带验证，快速加载）
   getAccounts() {
     return http.get('/getAccounts')
